@@ -1,0 +1,241 @@
+{
+  "timelines": [
+    {
+      "id": "1",
+      "label": "timeline 1",
+      "style": {
+        "color": "#4C6FFF"
+      },
+      "nodes": [
+        {
+          "id": "1",
+          "timestamp": "0",
+          "label": "node 1",
+          "content": "content 1",
+          "thumbnail": "https://placehold.co/50x50"
+        },
+        {
+          "id": "2",
+          "timestamp": "1000000000",
+          "label": "node 2",
+          "content": "content 2",
+          "thumbnail": "https://placehold.co/50x50"
+        },
+        {
+          "id": "3",
+          "timestamp": "2000000000",
+          "label": "node 3",
+          "content": "content 3",
+          "thumbnail": "https://placehold.co/50x50"
+        },
+        {
+          "id": "4",
+          "timestamp": "3000000000",
+          "label": "node 4",
+          "content": "content 4",
+          "thumbnail": "https://placehold.co/50x50"
+        },
+        {
+          "id": "5",
+          "timestamp": "4000000000",
+          "label": "node 5",
+          "content": "content 5",
+          "thumbnail": "https://placehold.co/50x50"
+        },
+        {
+          "id": "6",
+          "timestamp": "5000000000",
+          "label": "node 6",
+          "content": "content 6",
+          "thumbnail": "https://placehold.co/50x50"
+        },
+        {
+          "id": "7",
+          "timestamp": "6000000000",
+          "label": "node 7",
+          "content": "content 7",
+          "thumbnail": "https://placehold.co/50x50"
+        },
+        {
+          "id": "8",
+          "timestamp": "7000000000",
+          "label": "node 8",
+          "content": "content 8",
+          "thumbnail": "https://placehold.co/50x50"
+        },
+        {
+          "id": "9",
+          "timestamp": "8000000000",
+          "label": "node 9",
+          "content": "content 9",
+          "thumbnail": "https://placehold.co/50x50"
+        },
+        {
+          "id": "10",
+          "timestamp": "13787000000",
+          "label": "node 10",
+          "content": "content 10",
+          "thumbnail": "https://placehold.co/50x50"
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "label": "timeline 2",
+      "style": {
+        "color": "#9B59B6"
+      },
+      "nodes": [
+        {
+          "id": "11",
+          "timestamp": "0",
+          "label": "node 11",
+          "content": "content 11",
+          "thumbnail": "https://placehold.co/50x50"
+        },
+        {
+          "id": "12",
+          "timestamp": "5000000000",
+          "label": "node 12",
+          "content": "content 12",
+          "thumbnail": "https://placehold.co/50x50"
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "label": "timeline 3",
+      "style": {
+        "color": "#2ECC71"
+      },
+      "nodes": [
+        {
+          "id": "13",
+          "timestamp": "2000000000",
+          "label": "node 13",
+          "content": "content 13",
+          "thumbnail": "https://placehold.co/50x50"
+        },
+        {
+          "id": "14",
+          "timestamp": "8000000000",
+          "label": "node 14",
+          "content": "content 14",
+          "thumbnail": "https://placehold.co/50x50"
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "label": "timeline 4",
+      "style": {
+        "color": "#E67E22"
+      },
+      "nodes": [
+        {
+          "id": "15",
+          "timestamp": "9000000000",
+          "label": "node 15",
+          "content": "content 15",
+          "thumbnail": "https://placehold.co/50x50"
+        },
+        {
+          "id": "16",
+          "timestamp": "13787000000",
+          "label": "node 16",
+          "content": "content 16",
+          "thumbnail": "https://placehold.co/50x50"
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "label": "timeline 5",
+      "style": {
+        "color": "#C0392B"
+      },
+      "nodes": [
+        {
+          "id": "17",
+          "timestamp": "3000000000",
+          "label": "node 17",
+          "content": "content 17",
+          "thumbnail": "https://placehold.co/50x50"
+        },
+        {
+          "id": "18",
+          "timestamp": "4000000000",
+          "label": "node 18",
+          "content": "content 18",
+          "thumbnail": "https://placehold.co/50x50"
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "label": "timeline 6",
+      "style": {
+        "color": "#F39C12"
+      },
+      "nodes": [
+        {
+          "id": "19",
+          "timestamp": "6000000000",
+          "label": "node 19",
+          "content": "content 19",
+          "thumbnail": "https://placehold.co/50x50"
+        }
+      ]
+    },
+    {
+      "id": "7",
+      "label": "timeline 7",
+      "style": {
+        "color": "#F1C40F"
+      },
+      "nodes": [
+        {
+          "id": "20",
+          "timestamp": "7000000000",
+          "label": "node 20",
+          "content": "content 20",
+          "thumbnail": "https://placehold.co/50x50"
+        },
+        {
+          "id": "21",
+          "timestamp": "7000000000.000000380257",
+          "label": "node 21",
+          "content": "content 21",
+          "thumbnail": "https://placehold.co/50x50"
+        }
+      ]
+    }
+  ],
+  "vertices": [
+    {
+      "id": "1",
+      "source": "2",
+      "target": "13"
+    },
+    {
+      "id": "2",
+      "source": "4",
+      "target": "17"
+    },
+    {
+      "id": "3",
+      "source": "14",
+      "target": "15"
+    },
+    {
+      "id": "4",
+      "source": "12",
+      "target": "19"
+    },
+    {
+      "id": "5",
+      "source": "19",
+      "target": "20"
+    }
+  ]
+}

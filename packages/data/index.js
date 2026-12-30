@@ -1,0 +1,21 @@
+import timelines from '../../data/timelines.json' with { type: 'json' };
+
+export { timelines };
+export default timelines;
+
+export function nodeById(id) {
+  for (var i = 0; i < timelines.timelines.length; i++) {
+    var node = timelines.timelines[i].nodes.find(function(item) {
+      return item.id === id;
+    });
+    if (node) {
+      return node;
+    }
+  }
+}
+
+export function verticesForNode(id) {
+  return timelines.vertices.filter(function(vertex) {
+    return vertex.source === id || vertex.target === id;
+  });
+}

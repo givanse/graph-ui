@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://graph-ui.local/schemas/timelines.schema.json",
+  "title": "Timelines dataset",
+  "description": "A list of timelines, plus vertices that connect nodes. Each timeline's bounds are implicit: the first node is the start and the last node is the end. Semantic invariants that JSON Schema cannot enforce: timeline ids are unique, and each vertex source and target refers to an existing node.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "timelines"
+  ],
+  "properties": {
+    "timelines": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "timeline.schema.json"
+      }
+    },
+    "vertices": {
+      "type": "array",
+      "items": {
+        "$ref": "vertex.schema.json"
+      },
+      "description": "Node-to-node links. A vertex may connect nodes on the same timeline or across timelines."
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "graph-ui",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Workspace of sibling UI demos that render the same graph data with different JS tools.",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "demos/*"
+  ],
+  "scripts": {
+    "test": "npm test --workspaces --if-present",
+    "dev:d3": "npm run dev --workspace=@graph-ui/d3",
+    "dev:xyflow": "npm run dev --workspace=@graph-ui/xyflow",
+    "dev:jointjs": "npm run dev --workspace=@graph-ui/jointjs",
+    "dev:cytoscape": "npm run dev --workspace=@graph-ui/cytoscape",
+    "dev:threejs": "npm run dev --workspace=@graph-ui/threejs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  }
+}

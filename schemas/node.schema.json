@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://graph-ui.local/schemas/node.schema.json",
+  "title": "Timeline node",
+  "description": "A single event on the universal Big Bang timescale. The timestamp is a string of years after the Big Bang. Keep timestamps as strings so high-precision instants are not rounded by IEEE-754 numbers.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "timestamp",
+    "label",
+    "content",
+    "thumbnail"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "#/$defs/id"
+    },
+    "timestamp": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1
+    },
+    "content": {
+      "type": "string"
+    },
+    "thumbnail": {
+      "type": "string",
+      "minLength": 1,
+      "description": "URL of the node thumbnail image."
+    },
+    "annotations": {
+      "$ref": "#/$defs/annotations"
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Stable identifier. These values will become database IDs, so they are opaque strings rather than display slugs."
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
+      "description": "Years after the Big Bang as a non-negative decimal string. Examples: \"0\", \"380000\", \"13786999963.282078485\"."
+    },
+    "annotation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "annotations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/annotation"
+      }
+    }
+  }
+}
