@@ -175,7 +175,7 @@ function axisTicks(viewport, count) {
   var span = currentEnd - currentStart;
   var step = niceStep(span, count);
   var first = Math.ceil((currentStart - step * 1e-12) / step) * step;
-  if (first < TIME_ORIGIN) {
+  if (first <= TIME_ORIGIN) {
     first = TIME_ORIGIN;
   }
   var ticks = [];
@@ -192,7 +192,7 @@ function axisTicks(viewport, count) {
 }
 
 function formatTick(value, span) {
-  if (!Number.isFinite(value) || value < TIME_ORIGIN) {
+  if (!Number.isFinite(value) || value <= TIME_ORIGIN) {
     return '0';
   }
   if (Number.isFinite(span) && span > 0 && span < 1) {

@@ -153,6 +153,21 @@ describe('axisTicks', function() {
     assert.equal(formatTick(ticks[0]), '0');
   });
 
+  it('labels the origin as 0 on a days-scale window', function() {
+    var viewport = {
+      start: 0,
+      end: DAY_IN_YEARS
+    };
+    var ticks = axisTicks(viewport, 8);
+    assert.ok(ticks.length > 0);
+    assert.equal(ticks[0], 0);
+    assert.equal(formatTick(ticks[0], spanOf(viewport)), '0');
+    ticks.forEach(function(tick) {
+      assert.ok(tick >= 0);
+      assert.equal(formatTick(tick, spanOf(viewport)).indexOf('-'), -1);
+    });
+  });
+
   it('labels days-scale ticks as distinct times', function() {
     var viewport = {
       start: 13786999999.4,
