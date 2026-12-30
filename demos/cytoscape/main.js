@@ -1,11 +1,15 @@
 import cytoscape from 'cytoscape';
 import { timelines } from '@graph-ui/data';
-import { toCytoscapeElements } from './to-elements.js';
+import { toCytoscapeElements, toVertexElement } from './to-elements.js';
+import { addVertex, cloneGraphData } from './vertices.js';
 import './style.css';
+
+var graphData = cloneGraphData(timelines);
+var spawnSession = null;
 
 var cy = cytoscape({
   container: document.getElementById('app'),
-  elements: toCytoscapeElements(timelines),
+  elements: toCytoscapeElements(graphData),
   layout: {
     name: 'preset'
   },
@@ -40,6 +44,15 @@ var cy = cytoscape({
       }
     },
     {
+      selector: 'node.ghost',
+      style: {
+        'width': 1,
+        'height': 1,
+        'opacity': 0,
+        'events': 'no'
+      }
+    },
+    {
       selector: 'edge.sequence',
       style: {
         'width': 2,
@@ -65,6 +78,10 @@ var cy = cytoscape({
 
 cy.fit();
 
+var overlay = document.createElement('div');
+overlay.className = 'spawn-overlay';
+document.getElementById('app').appendChild(overlay);
+
 var tooltip = document.createElement('div');
 tooltip.className = 'tooltip';
 document.body.appendChild(tooltip);
@@ -74,6 +91,10 @@ function hideTooltip() {
 }
 
 function showTooltip(event) {
+  if (spawnSession) {
+    hideTooltip();
+    return;
+  }
   var node = event.target;
   var content = node.data('content');
   if (!content) {
@@ -97,11 +118,164 @@ function showTooltip(event) {
   tooltip.style.top = (pointer.clientY + 12) + 'px';
 }
 
+function childNodes() {
+  return cy.nodes().filter(function(node) {
+    return Boolean(node.data('nodeId')) && !node.hasClass('ghost');
+  });
+}
+
+function placeHandles() {
+  childNodes().forEach(function(node) {
+    var handle = overlay.querySelector('[data-node-id="' + node.data('nodeId') + '"]');
+    if (!handle) {
+      return;
+    }
+    var position = node.renderedPosition();
+    handle.style.left = (position.x + node.renderedWidth() / 2) + 'px';
+    handle.style.top = position.y + 'px';
+  });
+}
+
+function createHandles() {
+  overlay.replaceChildren();
+  childNodes().forEach(function(node) {
+    var handle = document.createElement('button');
+    handle.type = 'button';
+    handle.className = 'spawn-handle';
+    handle.setAttribute('data-node-id', node.data('nodeId'));
+    handle.setAttribute('aria-label', 'Spawn vertex from ' + node.data('label'));
+    handle.textContent = '+';
+    handle.addEventListener('mousedown', function(event) {
+      onHandleMouseDown(event, node.data('nodeId'));
+    });
+    overlay.appendChild(handle);
+  });
+  placeHandles();
+}
+
+function clientToModel(clientX, clientY) {
+  var rect = cy.container().getBoundingClientRect();
+  var pan = cy.pan();
+  var zoom = cy.zoom();
+  return {
+    x: (clientX - rect.left - pan.x) / zoom,
+    y: (clientY - rect.top - pan.y) / zoom
+  };
+}
+
+function childNodeIdAtClient(clientX, clientY) {
+  var pointed = document.elementFromPoint(clientX, clientY);
+  if (pointed && pointed.closest) {
+    var handle = pointed.closest('.spawn-handle');
+    if (handle) {
+      return handle.getAttribute('data-node-id');
+    }
+  }
+  var rect = cy.container().getBoundingClientRect();
+  var x = clientX - rect.left;
+  var y = clientY - rect.top;
+  var found = null;
+  childNodes().forEach(function(node) {
+    var box = node.renderedBoundingBox({
+      includeLabels: false
+    });
+    if (x >= box.x1 && x <= box.x2 && y >= box.y1 && y <= box.y2) {
+      found = node.data('nodeId');
+    }
+  });
+  return found;
+}
+
+function moveGhost(clientX, clientY) {
+  if (!spawnSession) {
+    return;
+  }
+  var ghost = cy.getElementById(spawnSession.ghostNodeId);
+  if (ghost.nonempty()) {
+    ghost.position(clientToModel(clientX, clientY));
+  }
+}
+
+function clearSpawnSession() {
+  if (!spawnSession) {
+    return;
+  }
+  cy.getElementById(spawnSession.ghostEdgeId).remove();
+  cy.getElementById(spawnSession.ghostNodeId).remove();
+  spawnSession = null;
+  cy.userPanningEnabled(true);
+  cy.autoungrabify(false);
+}
+
+function onHandleMouseDown(event, sourceId) {
+  if (event.button !== 0 || spawnSession) {
+    return;
+  }
+  event.preventDefault();
+  event.stopPropagation();
+  hideTooltip();
+  var ghostNodeId = 'ghost:vertex';
+  var ghostEdgeId = 'ghost:edge';
+  var position = clientToModel(event.clientX, event.clientY);
+  cy.add({
+    group: 'nodes',
+    data: {
+      id: ghostNodeId
+    },
+    position: position,
+    classes: 'ghost',
+    selectable: false
+  });
+  cy.add({
+    group: 'edges',
+    data: {
+      id: ghostEdgeId,
+      source: 'node:' + sourceId,
+      target: ghostNodeId
+    },
+    classes: 'vertex'
+  });
+  spawnSession = {
+    sourceId: sourceId,
+    ghostNodeId: ghostNodeId,
+    ghostEdgeId: ghostEdgeId
+  };
+  cy.userPanningEnabled(false);
+  cy.autoungrabify(true);
+}
+
+function onWindowMouseMove(event) {
+  moveGhost(event.clientX, event.clientY);
+}
+
+function onWindowMouseUp(event) {
+  if (!spawnSession) {
+    return;
+  }
+  var sourceId = spawnSession.sourceId;
+  var targetId = childNodeIdAtClient(event.clientX, event.clientY);
+  clearSpawnSession();
+  var vertex = addVertex(graphData, sourceId, targetId);
+  if (vertex) {
+    cy.add(toVertexElement(vertex));
+  }
+}
+
+createHandles();
+
 cy.on('mouseover', 'node', showTooltip);
 cy.on('mousemove', 'node', showTooltip);
 cy.on('mouseout', 'node', hideTooltip);
+cy.on('pan zoom resize', placeHandles);
+cy.on('position', 'node', placeHandles);
+
+window.addEventListener('mousemove', onWindowMouseMove);
+window.addEventListener('mouseup', onWindowMouseUp);
 
 window.addEventListener('resize', function() {
   cy.resize();
   cy.fit();
+  placeHandles();
 });
+
+window.graphData = graphData;

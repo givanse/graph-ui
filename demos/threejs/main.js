@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { timelines } from '@graph-ui/data';
-import { layoutTimelines } from './layout.js';
+import { layoutTimelines, LINK_Z } from './layout.js';
+import { addVertex } from './vertices.js';
 import './style.css';
 
 var TRACK_RADIUS = 0.06;
@@ -22,6 +23,9 @@ var controls = new OrbitControls(camera, renderer.domElement);
 var nodeMeshes = [];
 var raycaster = new THREE.Raycaster();
 var pointer = new THREE.Vector2();
+var linkPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -LINK_Z);
+var planeHit = new THREE.Vector3();
+var linkDraft = { kind: 'idle' };
 var tooltip = document.createElement('div');
 tooltip.className = 'tooltip';
 tooltip.style.display = 'none';
@@ -48,6 +52,27 @@ function makeLabel(text, className) {
   element.className = className;
   element.textContent = text;
   return new CSS2DObject(element);
+}
+
+function makeHandle(node) {
+  var button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'node-handle';
+  button.dataset.nodeId = node.id;
+  button.setAttribute('aria-label', 'Link from ' + node.label);
+  button.addEventListener('pointerdown', function(event) {
+    onHandlePointerDown(event, node);
+  });
+  return new CSS2DObject(button);
+}
+
+function laidOutNodeById(id) {
+  for (var i = 0; i < layout.nodes.length; i++) {
+    if (layout.nodes[i].id === id) {
+      return layout.nodes[i];
+    }
+  }
+  return null;
 }
 
 function addTrack(track) {
@@ -100,6 +125,11 @@ function addNodes(nodes) {
     label.center.set(0.5, 1);
     label.position.set(node.x, node.y + NODE_RADIUS + 0.08 + index * 0.38, node.z);
     scene.add(label);
+
+    var handle = makeHandle(node);
+    handle.center.set(0, 0.5);
+    handle.position.set(node.x + NODE_RADIUS + 0.08, node.y, node.z);
+    scene.add(handle);
   });
 }
 
@@ -203,10 +233,14 @@ function hideTooltip() {
   renderer.domElement.style.cursor = '';
 }
 
-function nodeFromPointer(event) {
+function setPointerFromEvent(event) {
   var rect = renderer.domElement.getBoundingClientRect();
   pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
   pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+}
+
+function nodeFromPointer(event) {
+  setPointerFromEvent(event);
   raycaster.setFromCamera(pointer, camera);
   var hits = raycaster.intersectObjects(nodeMeshes, false);
   if (hits.length === 0) {
@@ -215,7 +249,112 @@ function nodeFromPointer(event) {
   return hits[0].object.userData.node;
 }
 
+function handleNodeFromPoint(event) {
+  var element = document.elementFromPoint(event.clientX, event.clientY);
+  if (!element || !element.closest) {
+    return null;
+  }
+  var handle = element.closest('.node-handle');
+  if (!handle) {
+    return null;
+  }
+  return laidOutNodeById(handle.dataset.nodeId);
+}
+
+function nodeFromDrop(event) {
+  return handleNodeFromPoint(event) || nodeFromPointer(event);
+}
+
+function pointerOnLinkPlane(event) {
+  setPointerFromEvent(event);
+  raycaster.setFromCamera(pointer, camera);
+  return raycaster.ray.intersectPlane(linkPlane, planeHit);
+}
+
+function makePreview(source) {
+  var geometry = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(source.x, source.y, LINK_Z),
+    new THREE.Vector3(source.x, source.y, LINK_Z)
+  ]);
+  var material = new THREE.LineBasicMaterial({ color: 0xfbbf24 });
+  var line = new THREE.Line(geometry, material);
+  scene.add(line);
+  return line;
+}
+
+function setPreviewEnd(line, point) {
+  var positions = line.geometry.attributes.position;
+  positions.setXYZ(1, point.x, point.y, LINK_Z);
+  positions.needsUpdate = true;
+}
+
+function clearDraft() {
+  if (linkDraft.kind === 'dragging') {
+    scene.remove(linkDraft.preview);
+    linkDraft.preview.geometry.dispose();
+    linkDraft.preview.material.dispose();
+  }
+  linkDraft = { kind: 'idle' };
+  controls.enabled = true;
+}
+
+function onHandlePointerDown(event, node) {
+  if (event.button !== 0) {
+    return;
+  }
+  event.preventDefault();
+  event.stopPropagation();
+  hideTooltip();
+  controls.enabled = false;
+  linkDraft = {
+    kind: 'dragging',
+    source: node,
+    preview: makePreview(node),
+    pointerId: event.pointerId
+  };
+  if (event.isTrusted) {
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+}
+
+function followDraft(event) {
+  if (linkDraft.kind !== 'dragging') {
+    return;
+  }
+  var point = pointerOnLinkPlane(event);
+  if (!point) {
+    return;
+  }
+  setPreviewEnd(linkDraft.preview, point);
+}
+
+function finishDraft(event) {
+  if (linkDraft.kind !== 'dragging') {
+    return;
+  }
+  if (event.pointerId !== linkDraft.pointerId) {
+    return;
+  }
+  var source = linkDraft.source;
+  var target = nodeFromDrop(event);
+  clearDraft();
+  if (!target || target.id === source.id) {
+    return;
+  }
+  var vertex = addVertex(timelines, source.id, target.id);
+  if (!vertex) {
+    return;
+  }
+  layout = layoutTimelines(timelines);
+  addLink(layout.links[layout.links.length - 1]);
+}
+
 function onPointerMove(event) {
+  if (linkDraft.kind === 'dragging') {
+    hideTooltip();
+    followDraft(event);
+    return;
+  }
   var node = nodeFromPointer(event);
   if (!node) {
     hideTooltip();
@@ -227,6 +366,9 @@ function onPointerMove(event) {
 
 renderer.domElement.addEventListener('pointermove', onPointerMove);
 renderer.domElement.addEventListener('pointerleave', hideTooltip);
+window.addEventListener('pointermove', followDraft);
+window.addEventListener('pointerup', finishDraft);
+window.addEventListener('pointercancel', finishDraft);
 
 window.addEventListener('resize', resize);
 animate();

@@ -35,6 +35,31 @@ body {
   cursor: pointer;
 }
 
+.connect-handle {
+  cursor: crosshair;
+}
+
+.connect-handle-mark {
+  font-size: 9px;
+  fill: #333;
+  pointer-events: none;
+}
+
+.connect-draft {
+  pointer-events: none;
+}
+
+.connect-draft-line {
+  stroke: #333;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+#app svg.is-connecting,
+#app svg.is-connecting:active {
+  cursor: crosshair;
+}
+
 .axis text {
   font-size: 11px;
   fill: #444;

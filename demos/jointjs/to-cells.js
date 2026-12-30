@@ -108,10 +108,14 @@ export function toJointCells(dataset) {
       },
       size: labelSize,
       attrs: {
+        root: {
+          magnet: false
+        },
         body: {
           fill: 'transparent',
           stroke: 'none',
-          strokeWidth: 0
+          strokeWidth: 0,
+          magnet: false
         },
         label: {
           text: timeline.label,
@@ -133,14 +137,41 @@ export function toJointCells(dataset) {
           y: y
         },
         size: nodeSize,
+        markup: [
+          {
+            tagName: 'rect',
+            selector: 'body'
+          },
+          {
+            tagName: 'text',
+            selector: 'label'
+          },
+          {
+            tagName: 'circle',
+            selector: 'spawn',
+            className: 'spawn-handle'
+          }
+        ],
         attrs: {
           body: {
             fill: color,
-            stroke: color
+            stroke: color,
+            magnet: 'passive'
           },
           label: {
             text: node.label,
             fill: contrastingText(color)
+          },
+          spawn: {
+            magnet: true,
+            r: 6,
+            cx: 'calc(w)',
+            cy: 0,
+            fill: '#ffffff',
+            stroke: '#1f2933',
+            strokeWidth: 1.5,
+            cursor: 'crosshair',
+            ariaLabel: 'Spawn vertex from ' + node.label
           }
         },
         timestamp: node.timestamp,

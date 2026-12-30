@@ -1,7 +1,10 @@
 import { dia, shapes } from '@joint/core';
 import { timelines } from '@graph-ui/data';
+import { addVertex } from './add-vertex.js';
 import { toJointCells } from './to-cells.js';
 import './style.css';
+
+var VERTEX_COLOR = '#6b7280';
 
 var app = document.getElementById('app');
 var graph = new dia.Graph({}, {
@@ -16,6 +19,41 @@ var paper = new dia.Paper({
   async: true,
   background: {
     color: '#f4f5f7'
+  },
+  linkPinning: false,
+  interactive: {
+    labelMove: false,
+    linkMove: false,
+    arrowheadMove: false,
+    vertexMove: false
+  },
+  defaultLink: function() {
+    return new shapes.standard.Link({
+      attrs: {
+        line: {
+          stroke: VERTEX_COLOR,
+          strokeDasharray: '6 4',
+          targetMarker: {
+            fill: VERTEX_COLOR,
+            stroke: VERTEX_COLOR
+          }
+        }
+      }
+    });
+  },
+  validateConnection: function(cellViewS, magnetS, cellViewT, magnetT, end) {
+    var sourceView = cellViewS;
+    var targetView = cellViewT;
+    if (end === 'source') {
+      sourceView = cellViewT;
+      targetView = cellViewS;
+    }
+    if (!sourceView || !targetView) {
+      return false;
+    }
+    var sourceId = sourceView.model.get('nodeId');
+    var targetId = targetView.model.get('nodeId');
+    return typeof sourceId === 'string' && typeof targetId === 'string' && sourceId !== targetId;
   }
 });
 
@@ -73,6 +111,29 @@ paper.el.addEventListener('mousemove', function(evt) {
     return;
   }
   placeTooltip(evt);
+});
+
+paper.on('element:magnet:pointerdown', function() {
+  hideTooltip();
+});
+
+paper.on('link:connect', function(linkView) {
+  var link = linkView.model;
+  if (typeof link.get('vertexId') === 'string') {
+    return;
+  }
+  var sourceCell = graph.getCell(link.source().id);
+  var targetCell = graph.getCell(link.target().id);
+  if (!sourceCell || !targetCell) {
+    link.remove();
+    return;
+  }
+  var vertex = addVertex(timelines, sourceCell.get('nodeId'), targetCell.get('nodeId'));
+  if (vertex === null) {
+    link.remove();
+    return;
+  }
+  link.set('vertexId', vertex.id);
 });
 
 function fitPaper() {

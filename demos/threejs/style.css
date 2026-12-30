@@ -32,6 +32,22 @@ body,
   white-space: nowrap;
 }
 
+.node-handle {
+  pointer-events: auto;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border: 1px solid #f3f4f6;
+  border-radius: 50%;
+  background: #111318;
+  cursor: crosshair;
+}
+
+.node-handle:hover,
+.node-handle:focus-visible {
+  background: #fbbf24;
+}
+
 .timeline-label {
   font-weight: 600;
 }

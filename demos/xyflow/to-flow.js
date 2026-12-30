@@ -1,9 +1,10 @@
+import { vertexEdge } from './link-vertex.js';
+
 var LABEL_GUTTER = 180;
 var TIME_WIDTH = 2400;
 var ROW_HEIGHT = 120;
 var NODE_WIDTH = 120;
 var NODE_GAP = 28;
-var VERTEX_STROKE = '#333333';
 
 function timestampValue(timestamp) {
   return Number(timestamp);
@@ -104,18 +105,7 @@ export function toFlow(dataset) {
   });
 
   dataset.vertices.forEach(function(vertex) {
-    edges.push({
-      id: 'vertex-' + vertex.id,
-      source: vertex.source,
-      target: vertex.target,
-      style: {
-        stroke: VERTEX_STROKE,
-        strokeDasharray: '6 4'
-      },
-      data: {
-        kind: 'vertex'
-      }
-    });
+    edges.push(vertexEdge(vertex));
   });
 
   return {

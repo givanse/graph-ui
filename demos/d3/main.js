@@ -1,19 +1,35 @@
 import * as d3 from 'd3';
 import { timelines } from '@graph-ui/data';
 import { layoutTimelines } from './layout.js';
+import { addVertex } from './connect.js';
 import './style.css';
 
 var app = document.getElementById('app');
 var svg = d3.select(app)
   .append('svg');
 var graph = svg.append('g').attr('class', 'graph');
+var draft = svg.append('g')
+  .attr('class', 'connect-draft')
+  .style('display', 'none');
+draft.append('path')
+  .attr('class', 'connect-draft-line')
+  .attr('fill', 'none');
 var tooltip = d3.select(document.body)
   .append('div')
   .attr('class', 'tooltip')
   .style('display', 'none');
 var currentTransform = d3.zoomIdentity;
+var connectSession = {
+  kind: 'idle'
+};
 var zoom = d3.zoom()
   .scaleExtent([1, 80])
+  .filter(function(event) {
+    if (event.target && event.target.closest && event.target.closest('.connect-handle')) {
+      return false;
+    }
+    return (!event.ctrlKey || event.type === 'wheel') && !event.button;
+  })
   .on('zoom', function(event) {
     currentTransform = event.transform;
     draw(currentTransform);
@@ -67,6 +83,88 @@ function projectX(transform, x) {
 
 function projectY(transform, y) {
   return y;
+}
+
+function projectedPoint(id) {
+  var layout = layoutTimelines(timelines, size());
+  var point = layout.points[id];
+  return {
+    x: projectX(currentTransform, point.x),
+    y: projectY(currentTransform, point.y)
+  };
+}
+
+function hideDraft() {
+  draft.style('display', 'none');
+}
+
+function drawDraft(sourceId, pointer) {
+  var source = projectedPoint(sourceId);
+  draft
+    .style('display', null)
+    .select('path')
+    .attr('d', curvePath({
+      x1: source.x,
+      y1: source.y,
+      x2: pointer[0],
+      y2: pointer[1]
+    }));
+}
+
+function nodeIdAt(clientX, clientY) {
+  var element = document.elementFromPoint(clientX, clientY);
+  if (!element || !element.closest) {
+    return null;
+  }
+  var node = element.closest('.node');
+  if (!node) {
+    return null;
+  }
+  return node.getAttribute('data-node-id');
+}
+
+function stopConnectListeners() {
+  window.removeEventListener('mousemove', onConnectMove);
+  window.removeEventListener('mouseup', onConnectUp);
+}
+
+function onConnectMove(event) {
+  if (connectSession.kind !== 'dragging') {
+    return;
+  }
+  drawDraft(connectSession.sourceId, d3.pointer(event, svg.node()));
+}
+
+function onConnectUp(event) {
+  if (connectSession.kind !== 'dragging') {
+    return;
+  }
+  var sourceId = connectSession.sourceId;
+  var targetId = nodeIdAt(event.clientX, event.clientY);
+  connectSession = {
+    kind: 'idle'
+  };
+  stopConnectListeners();
+  hideDraft();
+  svg.classed('is-connecting', false);
+  if (targetId && targetId !== sourceId) {
+    addVertex(timelines, sourceId, targetId);
+  }
+  draw(currentTransform);
+}
+
+function startConnect(event, item) {
+  event.stopPropagation();
+  event.preventDefault();
+  hideTooltip();
+  connectSession = {
+    kind: 'dragging',
+    sourceId: item.id
+  };
+  svg.classed('is-connecting', true);
+  drawDraft(item.id, d3.pointer(event, svg.node()));
+  window.addEventListener('mousemove', onConnectMove);
+  window.addEventListener('mouseup', onConnectUp);
 }
 
 function draw(transform) {
@@ -217,12 +315,32 @@ function draw(transform) {
     });
 
   node.append('circle')
+    .attr('class', 'node-hit')
+    .attr('r', 12)
+    .attr('fill', 'transparent');
+
+  node.append('circle')
     .attr('r', 5)
     .attr('fill', function(item) {
       return item.color;
     })
     .attr('stroke', '#fff')
     .attr('stroke-width', 1.5);
+
+  node.append('circle')
+    .attr('class', 'connect-handle')
+    .attr('cx', 12)
+    .attr('r', 5)
+    .attr('fill', '#fff')
+    .attr('stroke', '#333')
+    .attr('stroke-width', 1.25);
+
+  node.append('text')
+    .attr('class', 'connect-handle-mark')
+    .attr('x', 12)
+    .attr('text-anchor', 'middle')
+    .attr('dominant-baseline', 'central')
+    .text('+');
 
   if (viewport.width >= 720) {
     node.append('text')
@@ -241,15 +359,32 @@ function draw(transform) {
 
   node
     .on('mouseenter', function(event, item) {
+      if (connectSession.kind === 'dragging') {
+        return;
+      }
       showTooltip(event, item);
     })
     .on('mousemove', function(event, item) {
+      if (connectSession.kind === 'dragging') {
+        return;
+      }
       showTooltip(event, item);
     })
     .on('mouseleave', hideTooltip)
     .on('click', function(event, item) {
       event.stopPropagation();
+      if (connectSession.kind === 'dragging') {
+        return;
+      }
       showTooltip(event, item);
+    });
+
+  node.select('.connect-handle')
+    .on('mousedown', function(event, item) {
+      startConnect(event, item);
+    })
+    .on('click', function(event) {
+      event.stopPropagation();
     });
 }
 

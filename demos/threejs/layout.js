@@ -1,6 +1,6 @@
 var WIDTH = 20;
 var TRACK_GAP = 2.5;
-var LINK_Z = 0.4;
+export var LINK_Z = 0.4;
 
 function timestampRange(dataset) {
   var min = Infinity;

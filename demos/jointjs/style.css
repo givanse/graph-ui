@@ -22,3 +22,11 @@ body,
   font-size: 12px;
   pointer-events: none;
 }
+
+.joint-link {
+  pointer-events: none;
+}
+
+.spawn-handle {
+  cursor: crosshair;
+}

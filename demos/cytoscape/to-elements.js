@@ -42,6 +42,18 @@ function timestampRanks(dataset) {
   return ranks;
 }
 
+export function toVertexElement(vertex) {
+  return {
+    data: {
+      id: 'vertex:' + vertex.id,
+      source: 'node:' + vertex.source,
+      target: 'node:' + vertex.target,
+      vertexId: vertex.id
+    },
+    classes: 'vertex'
+  };
+}
+
 export function toCytoscapeElements(dataset) {
   var ranks = timestampRanks(dataset);
   var elements = [];
@@ -92,15 +104,7 @@ export function toCytoscapeElements(dataset) {
   });
 
   dataset.vertices.forEach(function(vertex) {
-    elements.push({
-      data: {
-        id: 'vertex:' + vertex.id,
-        source: 'node:' + vertex.source,
-        target: 'node:' + vertex.target,
-        vertexId: vertex.id
-      },
-      classes: 'vertex'
-    });
+    elements.push(toVertexElement(vertex));
   });
 
   return elements;

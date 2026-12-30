@@ -53,6 +53,8 @@ describe('toJointCells', function() {
       });
       assert.ok(label);
       assert.equal(label.attrs.label.text, timeline.label);
+      assert.equal(label.attrs.spawn, undefined);
+      assert.equal(label.attrs.root.magnet, false);
       timeline.nodes.forEach(function(node) {
         var cell = cells.find(function(item) {
           return item.id === 'node:' + node.id;
@@ -65,6 +67,12 @@ describe('toJointCells', function() {
         assert.equal(cell.nodeId, node.id);
         var usesColor = cell.attrs.body.fill === timeline.style.color || cell.attrs.body.stroke === timeline.style.color;
         assert.equal(usesColor, true);
+        assert.equal(cell.attrs.body.magnet, 'passive');
+        assert.equal(cell.attrs.spawn.magnet, true);
+        assert.equal(cell.attrs.spawn.ariaLabel, 'Spawn vertex from ' + node.label);
+        assert.equal(cell.markup.some(function(item) {
+          return item.selector === 'spawn';
+        }), true);
       });
     });
   });
