@@ -25,8 +25,8 @@ describe('toCytoscapeElements', function() {
   it('emits one compound parent per timeline and one child per node', function() {
     var parents = elements.filter(isParent);
     var children = elements.filter(isChildNode);
-    assert.equal(parents.length, 7);
-    assert.equal(children.length, 21);
+    assert.equal(parents.length, 8);
+    assert.equal(children.length, 795);
     parents.forEach(function(parent) {
       assert.equal(typeof parent.data.label, 'string');
       assert.equal(typeof parent.data.color, 'string');
@@ -98,7 +98,7 @@ describe('toCytoscapeElements', function() {
     assert.equal(new Set(ids).size, ids.length);
   });
 
-  it('places nodes 20 and 21 at different x positions', function() {
+  it('stacks nodes 20 and 21 on the same timeline when their times land on one x', function() {
     var node20 = elements.find(function(element) {
       return element.data.id === 'node:20';
     });
@@ -109,7 +109,7 @@ describe('toCytoscapeElements', function() {
     assert.ok(node21);
     assert.equal(typeof node20.position.x, 'number');
     assert.equal(typeof node21.position.x, 'number');
-    assert.notEqual(node20.position.x, node21.position.x);
-    assert.equal(node20.position.y, node21.position.y);
+    assert.equal(node20.position.x, node21.position.x);
+    assert.notEqual(node20.position.y, node21.position.y);
   });
 });

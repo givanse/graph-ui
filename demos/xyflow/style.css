@@ -6,6 +6,57 @@ body,
   margin: 0;
 }
 
+.xyflow-app {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.xyflow-graph {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+
+.time-axis {
+  position: relative;
+  height: 44px;
+  flex: 0 0 44px;
+  border-top: 1px solid #d0d5dd;
+  background: #ffffff;
+  font-family: sans-serif;
+}
+
+.time-axis-line {
+  position: absolute;
+  top: 0;
+  height: 0;
+  border-top: 1px solid #444444;
+}
+
+.time-axis-tick {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  text-align: center;
+}
+
+.time-axis-tick-mark {
+  width: 1px;
+  height: 6px;
+  margin: 0 auto;
+  background: #444444;
+}
+
+.time-axis-tick-label {
+  margin-top: 4px;
+  font-size: 11px;
+  color: #444444;
+  white-space: nowrap;
+}
+
 .timeline-node {
   box-sizing: border-box;
   position: relative;

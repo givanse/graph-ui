@@ -68,3 +68,42 @@ body,
   font-weight: 600;
   margin-bottom: 4px;
 }
+
+.time-axis {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 44px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.time-axis-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: #6b7280;
+}
+
+.time-axis-tick {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  color: #d1d5db;
+  font: 11px/1.2 sans-serif;
+  white-space: nowrap;
+}
+
+.time-axis-stem {
+  width: 1px;
+  height: 6px;
+  margin: 0 auto;
+  background: #6b7280;
+}
+
+.time-axis-label {
+  margin-top: 4px;
+}

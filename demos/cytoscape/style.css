@@ -8,6 +8,30 @@ body,
 
 #app {
   position: relative;
+  cursor: grab;
+}
+
+#app.is-panning {
+  cursor: grabbing;
+}
+
+.time-axis {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.time-axis .axis line {
+  stroke: #444;
+}
+
+.time-axis .axis text {
+  font-family: sans-serif;
+  font-size: 11px;
+  fill: #444;
 }
 
 .spawn-overlay {

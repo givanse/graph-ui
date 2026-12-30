@@ -1,9 +1,17 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
 import { timelines } from '@graph-ui/data';
-import { layoutTimelines, LINK_Z } from './layout.js';
+import { layoutTimelines, LINK_Z, WIDTH } from './layout.js';
 import { addVertex } from './vertices.js';
+import {
+  formatTimeTick,
+  fullTimeWindow,
+  panTimeWindow,
+  timeFromUnit,
+  timeTicks,
+  unitFromTime,
+  zoomTimeWindow
+} from './time.js';
 import './style.css';
 
 var TRACK_RADIUS = 0.06;
@@ -14,24 +22,34 @@ var LINK_COLOR = 0xd1d5db;
 var BACKGROUND = 0x111318;
 
 var app = document.getElementById('app');
-var layout = layoutTimelines(timelines);
+var fullWindow = fullTimeWindow(timelines);
+var timeWindow = {
+  start: fullWindow.start,
+  end: fullWindow.end
+};
+var layout = layoutTimelines(timelines, timeWindow);
 var scene = new THREE.Scene();
 var camera = new THREE.PerspectiveCamera(50, app.clientWidth / app.clientHeight, 0.1, 1000);
 var renderer = new THREE.WebGLRenderer({ antialias: true });
 var labelRenderer = new CSS2DRenderer();
-var controls = new OrbitControls(camera, renderer.domElement);
+var graphGroup = new THREE.Group();
 var nodeMeshes = [];
 var raycaster = new THREE.Raycaster();
 var pointer = new THREE.Vector2();
 var linkPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -LINK_Z);
 var planeHit = new THREE.Vector3();
+var projected = new THREE.Vector3();
 var linkDraft = { kind: 'idle' };
+var panSession = { kind: 'idle' };
 var tooltip = document.createElement('div');
+var axis = document.createElement('div');
 tooltip.className = 'tooltip';
 tooltip.style.display = 'none';
 document.body.appendChild(tooltip);
+axis.className = 'time-axis';
 
 scene.background = new THREE.Color(BACKGROUND);
+scene.add(graphGroup);
 renderer.setPixelRatio(window.devicePixelRatio);
 renderer.setSize(app.clientWidth, app.clientHeight);
 app.appendChild(renderer.domElement);
@@ -39,8 +57,7 @@ app.appendChild(renderer.domElement);
 labelRenderer.setSize(app.clientWidth, app.clientHeight);
 labelRenderer.domElement.className = 'label-layer';
 app.appendChild(labelRenderer.domElement);
-
-controls.enableDamping = true;
+app.appendChild(axis);
 
 scene.add(new THREE.AmbientLight(0xffffff, 0.55));
 var keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
@@ -76,24 +93,31 @@ function laidOutNodeById(id) {
 }
 
 function addTrack(track) {
-  var x0 = track.x0;
-  var x1 = track.x1;
+  var x0 = Math.min(track.x0, track.x1);
+  var x1 = Math.max(track.x0, track.x1);
   if (x0 === x1) {
     x0 -= MIN_TRACK_LENGTH / 2;
     x1 += MIN_TRACK_LENGTH / 2;
   }
-  var length = Math.abs(x1 - x0);
+  x0 = Math.max(x0, 0);
+  x1 = Math.min(x1, WIDTH);
+
+  var label = makeLabel(track.label, 'timeline-label');
+  label.center.set(1, 0.5);
+  label.position.set(-TIMELINE_LABEL_GAP, track.y, 0);
+  graphGroup.add(label);
+
+  if (x1 < x0) {
+    return;
+  }
+
+  var length = Math.max(x1 - x0, MIN_TRACK_LENGTH);
   var geometry = new THREE.CylinderGeometry(TRACK_RADIUS, TRACK_RADIUS, length, 10);
   var material = new THREE.MeshStandardMaterial({ color: track.color });
   var mesh = new THREE.Mesh(geometry, material);
   mesh.rotation.z = Math.PI / 2;
-  mesh.position.set((track.x0 + track.x1) / 2, track.y, 0);
-  scene.add(mesh);
-
-  var label = makeLabel(track.label, 'timeline-label');
-  label.center.set(1, 0.5);
-  label.position.set(track.x0 - TIMELINE_LABEL_GAP, track.y, 0);
-  scene.add(label);
+  mesh.position.set((x0 + x1) / 2, track.y, 0);
+  graphGroup.add(mesh);
 }
 
 function coincidentKey(node) {
@@ -111,56 +135,83 @@ function addNodes(nodes) {
   });
 
   nodes.forEach(function(node) {
+    if (node.x < 0 || node.x > WIDTH) {
+      return;
+    }
     var geometry = new THREE.SphereGeometry(NODE_RADIUS, 24, 16);
     var material = new THREE.MeshStandardMaterial({ color: node.color });
     var mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(node.x, node.y, node.z);
     mesh.userData.node = node;
     nodeMeshes.push(mesh);
-    scene.add(mesh);
+    graphGroup.add(mesh);
 
     var group = groups[coincidentKey(node)];
     var index = group.indexOf(node);
     var label = makeLabel(node.label, 'node-label');
     label.center.set(0.5, 1);
     label.position.set(node.x, node.y + NODE_RADIUS + 0.08 + index * 0.38, node.z);
-    scene.add(label);
+    graphGroup.add(label);
 
     var handle = makeHandle(node);
     handle.center.set(0, 0.5);
     handle.position.set(node.x + NODE_RADIUS + 0.08, node.y, node.z);
-    scene.add(handle);
+    graphGroup.add(handle);
   });
 }
 
 function addLink(link) {
+  var sourceVisible = link.x1 >= 0 && link.x1 <= WIDTH;
+  var targetVisible = link.x2 >= 0 && link.x2 <= WIDTH;
+  if (!sourceVisible && !targetVisible) {
+    return;
+  }
   var geometry = new THREE.BufferGeometry().setFromPoints([
     new THREE.Vector3(link.x1, link.y1, link.z1),
     new THREE.Vector3(link.x2, link.y2, link.z2)
   ]);
   var material = new THREE.LineBasicMaterial({ color: LINK_COLOR });
-  scene.add(new THREE.Line(geometry, material));
+  graphGroup.add(new THREE.Line(geometry, material));
+}
+
+function disposeObject(object) {
+  if (object.element && object.element.parentNode) {
+    object.element.parentNode.removeChild(object.element);
+  }
+  if (object.geometry) {
+    object.geometry.dispose();
+  }
+  if (object.material) {
+    object.material.dispose();
+  }
+}
+
+function clearGraph() {
+  var children = graphGroup.children.slice();
+  children.forEach(function(child) {
+    graphGroup.remove(child);
+    disposeObject(child);
+  });
+  nodeMeshes = [];
 }
 
 function layoutBounds(currentLayout) {
-  var minX = Infinity;
-  var maxX = -Infinity;
+  var minX = -TIMELINE_LABEL_GAP - 2.4;
+  var maxX = WIDTH;
   var minY = Infinity;
   var maxY = -Infinity;
 
   currentLayout.tracks.forEach(function(track) {
-    minX = Math.min(minX, track.x0 - TIMELINE_LABEL_GAP - 2.4);
-    maxX = Math.max(maxX, track.x1);
     minY = Math.min(minY, track.y);
     maxY = Math.max(maxY, track.y);
   });
 
   currentLayout.nodes.forEach(function(node) {
-    minX = Math.min(minX, node.x);
-    maxX = Math.max(maxX, node.x);
     minY = Math.min(minY, node.y - NODE_RADIUS);
     maxY = Math.max(maxY, node.y + NODE_RADIUS + 0.9);
   });
+
+  minY -= 1.2;
 
   return {
     minX: minX,
@@ -184,20 +235,65 @@ function frameCamera(currentLayout) {
   camera.position.set(centerX, centerY, distance);
   camera.near = Math.max(0.1, distance / 100);
   camera.far = distance * 10;
+  camera.lookAt(centerX, centerY, 0);
   camera.updateProjectionMatrix();
-  controls.target.set(centerX, centerY, 0);
-  controls.update();
 }
 
-layout.tracks.forEach(addTrack);
-addNodes(layout.nodes);
-layout.links.forEach(addLink);
-frameCamera(layout);
+function publishTimeWindow() {
+  app.dataset.timeStart = String(timeWindow.start);
+  app.dataset.timeEnd = String(timeWindow.end);
+}
+
+function rebuildGraph() {
+  layout = layoutTimelines(timelines, timeWindow);
+  clearGraph();
+  layout.tracks.forEach(addTrack);
+  addNodes(layout.nodes);
+  layout.links.forEach(addLink);
+  publishTimeWindow();
+}
+
+function projectXToScreen(worldX, worldY) {
+  projected.set(worldX, worldY, 0);
+  projected.project(camera);
+  return {
+    x: (projected.x * 0.5 + 0.5) * app.clientWidth,
+    y: (-projected.y * 0.5 + 0.5) * app.clientHeight
+  };
+}
+
+function renderAxis() {
+  var ticks = timeTicks(timeWindow, app.clientWidth < 720 ? 4 : 8);
+  var axisY = layoutBounds(layout).minY;
+  axis.textContent = '';
+
+  var line = document.createElement('div');
+  line.className = 'time-axis-line';
+  axis.appendChild(line);
+
+  ticks.forEach(function(tick) {
+    var worldX = unitFromTime(timeWindow, tick) * WIDTH;
+    var screen = projectXToScreen(worldX, axisY);
+    var mark = document.createElement('div');
+    mark.className = 'time-axis-tick';
+    mark.style.left = screen.x + 'px';
+    mark.dataset.time = String(tick);
+
+    var stem = document.createElement('div');
+    stem.className = 'time-axis-stem';
+    var label = document.createElement('div');
+    label.className = 'time-axis-label';
+    label.textContent = formatTimeTick(tick, timeWindow.end - timeWindow.start);
+    mark.appendChild(stem);
+    mark.appendChild(label);
+    axis.appendChild(mark);
+  });
+}
 
 function render() {
-  controls.update();
   renderer.render(scene, camera);
   labelRenderer.render(scene, camera);
+  renderAxis();
 }
 
 function animate() {
@@ -212,6 +308,7 @@ function resize() {
   camera.updateProjectionMatrix();
   renderer.setSize(width, height);
   labelRenderer.setSize(width, height);
+  frameCamera(layout);
 }
 
 function showTooltip(event, node) {
@@ -295,7 +392,6 @@ function clearDraft() {
     linkDraft.preview.material.dispose();
   }
   linkDraft = { kind: 'idle' };
-  controls.enabled = true;
 }
 
 function onHandlePointerDown(event, node) {
@@ -305,7 +401,7 @@ function onHandlePointerDown(event, node) {
   event.preventDefault();
   event.stopPropagation();
   hideTooltip();
-  controls.enabled = false;
+  panSession = { kind: 'idle' };
   linkDraft = {
     kind: 'dragging',
     source: node,
@@ -345,14 +441,86 @@ function finishDraft(event) {
   if (!vertex) {
     return;
   }
-  layout = layoutTimelines(timelines);
-  addLink(layout.links[layout.links.length - 1]);
+  rebuildGraph();
+}
+
+function worldUnitsPerPixel() {
+  var left = projectXToScreen(0, 0);
+  var right = projectXToScreen(1, 0);
+  var pixels = Math.abs(right.x - left.x);
+  if (pixels === 0) {
+    return 0;
+  }
+  return 1 / pixels;
+}
+
+function applyTimeWindow(nextWindow) {
+  timeWindow = nextWindow;
+  rebuildGraph();
+}
+
+function onWheel(event) {
+  event.preventDefault();
+  var point = pointerOnLinkPlane(event);
+  var unit = 0.5;
+  if (point) {
+    unit = point.x / WIDTH;
+  }
+  var span = timeWindow.end - timeWindow.start;
+  var nextSpan = span * Math.exp(event.deltaY * 0.002);
+  applyTimeWindow(zoomTimeWindow(timeWindow, fullWindow, timeFromUnit(timeWindow, unit), nextSpan));
+}
+
+function onPanPointerDown(event) {
+  if (event.button !== 0) {
+    return;
+  }
+  if (linkDraft.kind === 'dragging') {
+    return;
+  }
+  if (handleNodeFromPoint(event)) {
+    return;
+  }
+  panSession = {
+    kind: 'panning',
+    pointerId: event.pointerId,
+    lastX: event.clientX
+  };
+}
+
+function onPanPointerMove(event) {
+  if (panSession.kind !== 'panning') {
+    return;
+  }
+  if (event.pointerId !== panSession.pointerId) {
+    return;
+  }
+  var deltaX = event.clientX - panSession.lastX;
+  panSession.lastX = event.clientX;
+  var span = timeWindow.end - timeWindow.start;
+  var deltaTime = -(deltaX * worldUnitsPerPixel() / WIDTH) * span;
+  applyTimeWindow(panTimeWindow(timeWindow, fullWindow, deltaTime));
+}
+
+function onPanPointerUp(event) {
+  if (panSession.kind !== 'panning') {
+    return;
+  }
+  if (event.pointerId !== panSession.pointerId) {
+    return;
+  }
+  panSession = { kind: 'idle' };
 }
 
 function onPointerMove(event) {
   if (linkDraft.kind === 'dragging') {
     hideTooltip();
     followDraft(event);
+    return;
+  }
+  if (panSession.kind === 'panning') {
+    hideTooltip();
+    onPanPointerMove(event);
     return;
   }
   var node = nodeFromPointer(event);
@@ -364,11 +532,18 @@ function onPointerMove(event) {
   showTooltip(event, node);
 }
 
+rebuildGraph();
+frameCamera(layout);
+
 renderer.domElement.addEventListener('pointermove', onPointerMove);
 renderer.domElement.addEventListener('pointerleave', hideTooltip);
+renderer.domElement.addEventListener('pointerdown', onPanPointerDown);
+renderer.domElement.addEventListener('wheel', onWheel, { passive: false });
 window.addEventListener('pointermove', followDraft);
 window.addEventListener('pointerup', finishDraft);
+window.addEventListener('pointerup', onPanPointerUp);
 window.addEventListener('pointercancel', finishDraft);
+window.addEventListener('pointercancel', onPanPointerUp);
 
 window.addEventListener('resize', resize);
 animate();

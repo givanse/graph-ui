@@ -1,38 +1,19 @@
-var WIDTH = 20;
+import { fullTimeWindow } from './time.js';
+
+export var WIDTH = 20;
 var TRACK_GAP = 2.5;
 export var LINK_Z = 0.4;
 
-function timestampRange(dataset) {
-  var min = Infinity;
-  var max = -Infinity;
-
-  dataset.timelines.forEach(function(timeline) {
-    timeline.nodes.forEach(function(node) {
-      var value = Number(node.timestamp);
-      if (value < min) {
-        min = value;
-      }
-      if (value > max) {
-        max = value;
-      }
-    });
-  });
-
-  return {
-    min: min,
-    max: max
-  };
-}
-
-function xFromTimestamp(timestamp, min, max) {
-  if (max === min) {
+function xFromTimestamp(timestamp, window) {
+  var span = window.end - window.start;
+  if (span === 0) {
     return 0;
   }
-  return ((Number(timestamp) - min) / (max - min)) * WIDTH;
+  return ((Number(timestamp) - window.start) / span) * WIDTH;
 }
 
-export function layoutTimelines(dataset) {
-  var range = timestampRange(dataset);
+export function layoutTimelines(dataset, timeWindow) {
+  var window = timeWindow || fullTimeWindow(dataset);
   var tracks = [];
   var nodes = [];
   var nodesById = {};
@@ -40,10 +21,8 @@ export function layoutTimelines(dataset) {
   dataset.timelines.forEach(function(timeline, timelineIndex) {
     var y = -timelineIndex * TRACK_GAP;
     var color = timeline.style.color;
-    var firstX = 0;
-    var lastX = 0;
 
-    timeline.nodes.forEach(function(node, nodeIndex) {
+    timeline.nodes.forEach(function(node) {
       var laidOut = {
         id: node.id,
         timelineId: timeline.id,
@@ -51,18 +30,20 @@ export function layoutTimelines(dataset) {
         content: node.content,
         timestamp: node.timestamp,
         color: color,
-        x: xFromTimestamp(node.timestamp, range.min, range.max),
+        x: xFromTimestamp(node.timestamp, window),
         y: y,
         z: 0
       };
 
-      if (nodeIndex === 0) {
-        firstX = laidOut.x;
-      }
-      lastX = laidOut.x;
       nodes.push(laidOut);
       nodesById[node.id] = laidOut;
     });
+
+    var xs = timeline.nodes.map(function(node) {
+      return nodesById[node.id].x;
+    });
+    var firstX = Math.min.apply(null, xs);
+    var lastX = Math.max.apply(null, xs);
 
     tracks.push({
       timelineId: timeline.id,
@@ -93,6 +74,8 @@ export function layoutTimelines(dataset) {
   return {
     tracks: tracks,
     nodes: nodes,
-    links: links
+    links: links,
+    timeWindow: window,
+    width: WIDTH
   };
 }

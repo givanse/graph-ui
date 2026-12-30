@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://graph-ui.local/schemas/timeline.schema.json",
   "title": "Timeline",
-  "description": "One timeline: an identified sequence of nodes in chronological order. The first node is the start bound and the last node is the end bound. A single node is a zero-duration event. Semantic invariant that JSON Schema cannot enforce: nodes are ordered by timestamp, and node ids are unique within the timeline.",
+  "description": "One timeline: an identified sequence of nodes in chronological order. When nodes are present, the first node is the start bound and the last node is the end bound. A single node is a zero-duration event. An empty nodes array is allowed when a runtime loader fills the timeline. Semantic invariant that JSON Schema cannot enforce: nodes are ordered by timestamp, and node ids are unique within the timeline.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -21,11 +21,11 @@
     },
     "nodes": {
       "type": "array",
-      "minItems": 1,
+      "minItems": 0,
       "items": {
         "$ref": "node.schema.json"
       },
-      "description": "Sequential nodes on this timeline, in chronological order. The first node is the start bound. The last node is the end bound."
+      "description": "Sequential nodes on this timeline, in chronological order. When nodes are present, the first node is the start bound and the last node is the end bound."
     },
     "style": {
       "$ref": "#/$defs/style"

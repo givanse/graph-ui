@@ -34,15 +34,16 @@ describe('toJointCells', function() {
     assert.ok(Array.isArray(cells));
     var labels = cells.filter(isLabel);
     var nodes = cells.filter(isNode);
-    assert.equal(labels.length, 7);
-    assert.equal(nodes.length, 21);
+    assert.equal(labels.length, 8);
+    assert.equal(nodes.length, 795);
     labels.forEach(function(label) {
       assert.equal(label.type, 'standard.Rectangle');
       assert.equal(typeof label.attrs.label.text, 'string');
     });
     nodes.forEach(function(node) {
       assert.equal(node.type, 'standard.Rectangle');
-      assert.equal(node.attrs.label.text.indexOf('node '), 0);
+      assert.equal(typeof node.attrs.label.text, 'string');
+      assert.ok(node.attrs.label.text.length > 0);
     });
   });
 
@@ -128,7 +129,7 @@ describe('toJointCells', function() {
     assert.equal(new Set(ids).size, ids.length);
   });
 
-  it('places nodes 20 and 21 at different x positions on the same row', function() {
+  it('stacks nodes 20 and 21 on the same timeline when their timestamps collapse to one x', function() {
     var node20 = cells.find(function(cell) {
       return cell.id === 'node:20';
     });
@@ -139,8 +140,9 @@ describe('toJointCells', function() {
     assert.ok(node21);
     assert.equal(typeof node20.position.x, 'number');
     assert.equal(typeof node21.position.x, 'number');
-    assert.notEqual(node20.position.x, node21.position.x);
-    assert.equal(node20.position.y, node21.position.y);
+    assert.equal(node20.position.x, node21.position.x);
+    assert.notEqual(node20.position.y, node21.position.y);
+    assert.equal(node20.timelineId, node21.timelineId);
   });
 
   it('places each timeline label to the left of that row of nodes', function() {
@@ -153,8 +155,22 @@ describe('toJointCells', function() {
           return item.id === 'node:' + node.id;
         });
         assert.ok(label.position.x < cell.position.x);
-        assert.equal(label.position.y, cell.position.y);
+        assert.ok(Math.abs(label.position.y - cell.position.y) <= 16);
       });
     });
+  });
+
+  it('places later timestamps to the right of earlier timestamps', function() {
+    var node1 = cells.find(function(cell) {
+      return cell.id === 'node:1';
+    });
+    var node2 = cells.find(function(cell) {
+      return cell.id === 'node:2';
+    });
+    var node5 = cells.find(function(cell) {
+      return cell.id === 'node:5';
+    });
+    assert.ok(node1.position.x < node2.position.x);
+    assert.ok(node2.position.x < node5.position.x);
   });
 });

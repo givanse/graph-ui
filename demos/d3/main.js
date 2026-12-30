@@ -1,6 +1,6 @@
 import * as d3 from 'd3';
 import { timelines } from '@graph-ui/data';
-import { layoutTimelines } from './layout.js';
+import { clampTimeTransform, layoutTimelines, maxTimeScale } from './layout.js';
 import { addVertex } from './connect.js';
 import './style.css';
 
@@ -23,7 +23,15 @@ var connectSession = {
   kind: 'idle'
 };
 var zoom = d3.zoom()
-  .scaleExtent([1, 80])
+  .scaleExtent([1, maxTimeScale(layoutTimelines(timelines, size()))])
+  .constrain(function(transform) {
+    var layout = layoutTimelines(timelines, size());
+    var clamped = clampTimeTransform(transform, layout);
+    if (clamped.x === transform.x) {
+      return transform;
+    }
+    return d3.zoomIdentity.translate(clamped.x, transform.y).scale(transform.k);
+  })
   .filter(function(event) {
     if (event.target && event.target.closest && event.target.closest('.connect-handle')) {
       return false;

@@ -1,46 +1,10 @@
-var COL_GAP = 80;
-var ROW_GAP = 120;
+import { layoutTimelines } from './layout.js';
+import { dataMaxTime, fullViewport } from './time-viewport.js';
 
-function compareDecimalStrings(left, right) {
-  var leftParts = String(left).split('.');
-  var rightParts = String(right).split('.');
-  var leftInt = leftParts[0];
-  var rightInt = rightParts[0];
-  if (leftInt.length !== rightInt.length) {
-    return leftInt.length - rightInt.length;
-  }
-  if (leftInt !== rightInt) {
-    return leftInt < rightInt ? -1 : 1;
-  }
-  var leftFrac = leftParts[1] || '';
-  var rightFrac = rightParts[1] || '';
-  var width = Math.max(leftFrac.length, rightFrac.length);
-  leftFrac = leftFrac.padEnd(width, '0');
-  rightFrac = rightFrac.padEnd(width, '0');
-  if (leftFrac === rightFrac) {
-    return 0;
-  }
-  return leftFrac < rightFrac ? -1 : 1;
-}
-
-function timestampRanks(dataset) {
-  var timestamps = [];
-  var seen = {};
-  dataset.timelines.forEach(function(timeline) {
-    timeline.nodes.forEach(function(node) {
-      if (!seen[node.timestamp]) {
-        seen[node.timestamp] = true;
-        timestamps.push(node.timestamp);
-      }
-    });
-  });
-  timestamps.sort(compareDecimalStrings);
-  var ranks = {};
-  timestamps.forEach(function(timestamp, index) {
-    ranks[timestamp] = index;
-  });
-  return ranks;
-}
+var DEFAULT_SIZE = {
+  width: 1280,
+  height: 800
+};
 
 export function toVertexElement(vertex) {
   return {
@@ -54,11 +18,14 @@ export function toVertexElement(vertex) {
   };
 }
 
-export function toCytoscapeElements(dataset) {
-  var ranks = timestampRanks(dataset);
+export function toCytoscapeElements(dataset, layout) {
+  var resolved = layout;
+  if (!resolved) {
+    resolved = layoutTimelines(dataset, DEFAULT_SIZE, fullViewport(dataMaxTime(dataset)));
+  }
   var elements = [];
 
-  dataset.timelines.forEach(function(timeline, timelineIndex) {
+  dataset.timelines.forEach(function(timeline) {
     var parentId = 'timeline:' + timeline.id;
     var color = timeline.style.color;
     elements.push({
@@ -71,6 +38,7 @@ export function toCytoscapeElements(dataset) {
     });
 
     timeline.nodes.forEach(function(node, nodeIndex) {
+      var point = resolved.points[node.id];
       elements.push({
         data: {
           id: 'node:' + node.id,
@@ -83,8 +51,8 @@ export function toCytoscapeElements(dataset) {
           timelineId: timeline.id
         },
         position: {
-          x: ranks[node.timestamp] * COL_GAP,
-          y: timelineIndex * ROW_GAP
+          x: point.x,
+          y: point.y
         }
       });
 

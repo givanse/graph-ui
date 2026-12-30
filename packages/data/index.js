@@ -1,4 +1,7 @@
-import timelines from '../../data/timelines.json' with { type: 'json' };
+import rawTimelines from '../../data/timelines.json' with { type: 'json' };
+import { withSavedTwitterPosts } from '@graph-ui/dev-cheats';
+
+var timelines = withSavedTwitterPosts(rawTimelines);
 
 export { timelines };
 export default timelines;

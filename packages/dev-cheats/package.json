@@ -1,0 +1,13 @@
+{
+  "name": "@graph-ui/dev-cheats",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Runtime helpers that hydrate saved Twitter posts into timeline nodes.",
+  "type": "module",
+  "exports": {
+    ".": "./index.js"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

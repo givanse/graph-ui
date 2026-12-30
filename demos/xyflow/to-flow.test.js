@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { timelines } from '@graph-ui/data';
 import { toFlow } from './to-flow.js';
+import { fullViewport, scaleViewport } from './time-viewport.js';
 
 function isLabelNode(node) {
   return node.type === 'timelineLabel';
@@ -31,8 +32,8 @@ describe('toFlow', function() {
   it('emits one label node per timeline and one event node per dataset node', function() {
     var labels = flow.nodes.filter(isLabelNode);
     var events = flow.nodes.filter(isEventNode);
-    assert.equal(labels.length, 7);
-    assert.equal(events.length, 21);
+    assert.equal(labels.length, 8);
+    assert.equal(events.length, 795);
 
     timelines.timelines.forEach(function(timeline) {
       var label = nodeById(flow.nodes, 'timeline-label-' + timeline.id);
@@ -113,5 +114,51 @@ describe('toFlow', function() {
     assert.notEqual(node20.position.x, node21.position.x);
     assert.equal(node20.position.y, node21.position.y);
     assert.ok(node20.position.x < node21.position.x);
+  });
+
+  it('places timestamp 0 at the start of the time axis mapping', function() {
+    var node1 = nodeById(flow.nodes, '1');
+    var node11 = nodeById(flow.nodes, '11');
+    assert.equal(node1.data.timestamp, '0');
+    assert.equal(node11.data.timestamp, '0');
+    assert.equal(node1.position.x, node11.position.x);
+  });
+
+  it('keeps the first and last timeline-1 nodes inside the default viewport', function() {
+    var size = {
+      width: 1280,
+      height: 800
+    };
+    var laidOut = toFlow(timelines, {
+      viewport: fullViewport(timelines),
+      size: size
+    });
+    var node1 = nodeById(laidOut.nodes, '1');
+    var node10 = nodeById(laidOut.nodes, '10');
+    assert.ok(node1.position.x >= 0);
+    assert.ok(node10.position.x + 120 <= size.width);
+  });
+
+  it('lengthens spacing between timed nodes when the viewport zooms in', function() {
+    var size = {
+      width: 1280,
+      height: 800
+    };
+    var full = fullViewport(timelines);
+    var zoomed = scaleViewport(full, full, full.end / 4, 4);
+    var wide = toFlow(timelines, {
+      viewport: full,
+      size: size
+    });
+    var narrow = toFlow(timelines, {
+      viewport: zoomed,
+      size: size
+    });
+    var wide1 = nodeById(wide.nodes, '1');
+    var wide2 = nodeById(wide.nodes, '2');
+    var narrow1 = nodeById(narrow.nodes, '1');
+    var narrow2 = nodeById(narrow.nodes, '2');
+    assert.ok(wide2.position.x - wide1.position.x < narrow2.position.x - narrow1.position.x);
+    assert.equal(wide1.position.y, narrow1.position.y);
   });
 });

@@ -1,49 +1,50 @@
 import { vertexEdge } from './link-vertex.js';
+import {
+  TIME_ORIGIN,
+  fullViewport,
+  plotMetrics,
+  timestampValue,
+  xAtTime
+} from './time-viewport.js';
 
-var LABEL_GUTTER = 180;
-var TIME_WIDTH = 2400;
-var ROW_HEIGHT = 120;
 var NODE_WIDTH = 120;
-var NODE_GAP = 28;
+var DEFAULT_SIZE = {
+  width: 1280,
+  height: 800
+};
 
-function timestampValue(timestamp) {
-  return Number(timestamp);
-}
-
-function collectTimestampRange(dataset) {
-  var min = Infinity;
-  var max = -Infinity;
-  dataset.timelines.forEach(function(timeline) {
-    timeline.nodes.forEach(function(node) {
-      var value = timestampValue(node.timestamp);
-      if (value < min) {
-        min = value;
-      }
-      if (value > max) {
-        max = value;
-      }
-    });
-  });
+function resolveView(dataset, view) {
+  var size = DEFAULT_SIZE;
+  var viewport = fullViewport(dataset);
+  if (view && view.size) {
+    size = view.size;
+  }
+  if (view && view.viewport) {
+    viewport = view.viewport;
+  }
   return {
-    min: min,
-    max: max
+    size: size,
+    viewport: viewport,
+    metrics: plotMetrics(size)
   };
 }
 
-function scaleTimestamp(timestamp, range) {
-  if (range.max === range.min) {
-    return LABEL_GUTTER;
-  }
-  return LABEL_GUTTER + ((timestampValue(timestamp) - range.min) / (range.max - range.min)) * TIME_WIDTH;
+function rowY(timelineIndex, timelineCount, metrics) {
+  var innerHeight = Math.max(1, metrics.graphHeight - metrics.top * 2);
+  var gap = innerHeight / Math.max(timelineCount, 1);
+  return metrics.top + gap * (timelineIndex + 0.5);
 }
 
-export function toFlow(dataset) {
-  var range = collectTimestampRange(dataset);
+export function toFlow(dataset, view) {
+  var resolved = resolveView(dataset, view);
+  var viewport = resolved.viewport;
+  var metrics = resolved.metrics;
   var nodes = [];
   var edges = [];
+  var timelineCount = dataset.timelines.length;
 
   dataset.timelines.forEach(function(timeline, timelineIndex) {
-    var y = timelineIndex * ROW_HEIGHT;
+    var y = rowY(timelineIndex, timelineCount, metrics);
     var color = timeline.style.color;
 
     nodes.push({
@@ -64,9 +65,13 @@ export function toFlow(dataset) {
     var previousId = null;
 
     timeline.nodes.forEach(function(node) {
-      var x = scaleTimestamp(node.timestamp, range);
-      if (previousX !== null && x < previousX + NODE_WIDTH + NODE_GAP) {
-        x = previousX + NODE_WIDTH + NODE_GAP;
+      var time = timestampValue(node.timestamp);
+      if (time < TIME_ORIGIN) {
+        time = TIME_ORIGIN;
+      }
+      var x = xAtTime(viewport, metrics, time) - NODE_WIDTH / 2;
+      if (previousX !== null && x <= previousX) {
+        x = previousX + 40;
       }
 
       nodes.push({
@@ -82,7 +87,8 @@ export function toFlow(dataset) {
           color: color,
           timestamp: node.timestamp,
           timelineId: timeline.id
-        }
+        },
+        draggable: false
       });
 
       if (previousId !== null) {

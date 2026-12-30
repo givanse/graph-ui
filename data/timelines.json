@@ -10,8 +10,8 @@
         {
           "id": "1",
           "timestamp": "0",
-          "label": "node 1",
-          "content": "content 1",
+          "label": "the big bang",
+          "content": "The universe begins in a hot, dense state. Space, time, and energy expand from this origin, which is timestamp 0 on the Big Bang scale.",
           "thumbnail": "https://placehold.co/50x50"
         },
         {
@@ -23,58 +23,58 @@
         },
         {
           "id": "3",
-          "timestamp": "2000000000",
-          "label": "node 3",
-          "content": "content 3",
-          "thumbnail": "https://placehold.co/50x50"
-        },
-        {
-          "id": "4",
           "timestamp": "3000000000",
           "label": "node 4",
           "content": "content 4",
           "thumbnail": "https://placehold.co/50x50"
         },
         {
-          "id": "5",
+          "id": "4",
           "timestamp": "4000000000",
           "label": "node 5",
           "content": "content 5",
           "thumbnail": "https://placehold.co/50x50"
         },
         {
+          "id": "5",
+          "timestamp": "13786997970.540725530",
+          "label": "jesus christ is born",
+          "content": "Jesus of Nazareth is generally dated by historians to around 4 BCE, near the end of the reign of Herod the Great.",
+          "thumbnail": "https://placehold.co/50x50"
+        },
+        {
           "id": "6",
-          "timestamp": "5000000000",
-          "label": "node 6",
-          "content": "content 6",
+          "timestamp": "13786999944.624229979",
+          "label": "1971 Floating Dollar",
+          "content": "On August 15, 1971, President Nixon suspended the dollar's convertibility into gold, ending the Bretton Woods fixed-rate system and opening the era of floating exchange rates.",
           "thumbnail": "https://placehold.co/50x50"
         },
         {
           "id": "7",
-          "timestamp": "6000000000",
-          "label": "node 7",
-          "content": "content 7",
+          "timestamp": "13786999974.699608335",
+          "label": "NYC WTC Destruction",
+          "content": "On September 11, 2001, hijacked airliners struck the World Trade Center in New York City and destroyed the Twin Towers.",
           "thumbnail": "https://placehold.co/50x50"
         },
         {
           "id": "8",
-          "timestamp": "7000000000",
-          "label": "node 8",
-          "content": "content 8",
+          "timestamp": "13786999981.711156742",
+          "label": "2008 Crisis",
+          "content": "The 2008 financial crisis intensified on September 15, 2008, when Lehman Brothers filed for bankruptcy, triggering a global credit freeze and recession.",
           "thumbnail": "https://placehold.co/50x50"
         },
         {
           "id": "9",
-          "timestamp": "8000000000",
-          "label": "node 9",
-          "content": "content 9",
+          "timestamp": "13786999993.196440794",
+          "label": "COVID-19 pandemic",
+          "content": "On March 11, 2020, the World Health Organization declared COVID-19 a pandemic after the novel coronavirus spread worldwide.",
           "thumbnail": "https://placehold.co/50x50"
         },
         {
           "id": "10",
-          "timestamp": "13787000000",
-          "label": "node 10",
-          "content": "content 10",
+          "timestamp": "13786999999.449863107",
+          "label": "SpaceX IPO",
+          "content": "On June 12, 2026, SpaceX began trading on the Nasdaq Global Select Market and Nasdaq Texas under the ticker SPCX. The IPO priced at $135 per share; shares opened at $150 and closed the first day at $160.95.",
           "thumbnail": "https://placehold.co/50x50"
         }
       ]
@@ -209,6 +209,14 @@
           "thumbnail": "https://placehold.co/50x50"
         }
       ]
+    },
+    {
+      "id": "twitter",
+      "label": "twitter",
+      "style": {
+        "color": "#1DA1F2"
+      },
+      "nodes": []
     }
   ],
   "vertices": [
@@ -219,7 +227,7 @@
     },
     {
       "id": "2",
-      "source": "4",
+      "source": "3",
       "target": "17"
     },
     {

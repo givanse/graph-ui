@@ -59,8 +59,8 @@ describe('shared timelines data', function() {
 
   it('looks up a node and the vertices that touch it', function() {
     var node = nodeById('1');
-    assert.equal(node.label, 'node 1');
-    assert.equal(node.content, 'content 1');
+    assert.equal(node.label, 'the big bang');
+    assert.equal(node.content, 'The universe begins in a hot, dense state. Space, time, and energy expand from this origin, which is timestamp 0 on the Big Bang scale.');
     assert.equal(node.timestamp, '0');
     assert.ok(verticesForNode('2').length > 0);
   });
@@ -73,5 +73,37 @@ describe('shared timelines data', function() {
     assert.deepEqual(timeline.nodes.map(function(node) {
       return node.id;
     }), ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
+  });
+
+  it('hydrates the twitter timeline with one node per saved post', function() {
+    assert.equal(timelines.timelines.length, 8);
+    assert.equal(allNodes().length, 795);
+    var twitter = timelines.timelines.find(function(timeline) {
+      return timeline.id === 'twitter';
+    });
+    assert.ok(twitter);
+    assert.equal(twitter.label, 'twitter');
+    assert.equal(twitter.style.color, '#1DA1F2');
+    assert.equal(twitter.nodes.length, 774);
+    twitter.nodes.forEach(function(node) {
+      assert.equal(typeof node.url, 'string');
+      assert.ok(node.url.length > 0);
+      assert.equal(node.label, node.content.slice(0, 50));
+    });
+    var first = twitter.nodes[0];
+    var last = twitter.nodes[twitter.nodes.length - 1];
+    assert.ok(Number(first.timestamp) <= Number(last.timestamp));
+    var lookedUp = nodeById(first.id);
+    assert.equal(lookedUp, first);
+    assert.equal(lookedUp.url, first.url);
+    var pinned = nodeById('1972630532518481929');
+    assert.ok(pinned);
+    assert.equal(pinned.url, 'https://x.com/gaston_this_is/status/1972630532518481929');
+    assert.equal(nodeById('1390917348329017348').id, '1390917348329017348');
+  });
+
+  it('leaves url optional on the original timeline nodes', function() {
+    var origin = nodeById('1');
+    assert.equal(origin.url, undefined);
   });
 });

@@ -2,17 +2,47 @@ import cytoscape from 'cytoscape';
 import { timelines } from '@graph-ui/data';
 import { toCytoscapeElements, toVertexElement } from './to-elements.js';
 import { addVertex, cloneGraphData } from './vertices.js';
+import { layoutTimelines } from './layout.js';
+import {
+  dataMaxTime,
+  fullViewport,
+  zoomViewport,
+  panViewport,
+  axisTicks,
+  formatTick,
+  timeAtX,
+  xAtTime
+} from './time-viewport.js';
 import './style.css';
 
 var graphData = cloneGraphData(timelines);
 var spawnSession = null;
+var panSession = null;
+var maxTime = dataMaxTime(graphData);
+var viewport = fullViewport(maxTime);
+var app = document.getElementById('app');
+
+function size() {
+  return {
+    width: app.clientWidth,
+    height: app.clientHeight
+  };
+}
+
+function currentLayout() {
+  return layoutTimelines(graphData, size(), viewport);
+}
 
 var cy = cytoscape({
-  container: document.getElementById('app'),
-  elements: toCytoscapeElements(graphData),
+  container: app,
+  elements: toCytoscapeElements(graphData, currentLayout()),
   layout: {
     name: 'preset'
   },
+  userZoomingEnabled: false,
+  userPanningEnabled: false,
+  boxSelectionEnabled: false,
+  autoungrabify: true,
   style: [
     {
       selector: 'node',
@@ -76,11 +106,19 @@ var cy = cytoscape({
   ]
 });
 
-cy.fit();
+cy.zoom(1);
+cy.pan({
+  x: 0,
+  y: 0
+});
 
 var overlay = document.createElement('div');
 overlay.className = 'spawn-overlay';
-document.getElementById('app').appendChild(overlay);
+app.appendChild(overlay);
+
+var axis = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+axis.setAttribute('class', 'time-axis');
+app.appendChild(axis);
 
 var tooltip = document.createElement('div');
 tooltip.className = 'tooltip';
@@ -203,8 +241,8 @@ function clearSpawnSession() {
   cy.getElementById(spawnSession.ghostEdgeId).remove();
   cy.getElementById(spawnSession.ghostNodeId).remove();
   spawnSession = null;
-  cy.userPanningEnabled(true);
-  cy.autoungrabify(false);
+  cy.userPanningEnabled(false);
+  cy.autoungrabify(true);
 }
 
 function onHandleMouseDown(event, sourceId) {
@@ -244,11 +282,86 @@ function onHandleMouseDown(event, sourceId) {
   cy.autoungrabify(true);
 }
 
+function drawAxis(layout) {
+  var viewportSize = size();
+  axis.setAttribute('width', String(viewportSize.width));
+  axis.setAttribute('height', String(viewportSize.height));
+  while (axis.firstChild) {
+    axis.removeChild(axis.firstChild);
+  }
+  var group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  group.setAttribute('class', 'axis');
+  group.setAttribute('transform', 'translate(0,' + layout.axisY + ')');
+  var domain = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+  domain.setAttribute('x1', String(layout.xRange[0]));
+  domain.setAttribute('x2', String(layout.xRange[1]));
+  domain.setAttribute('y1', '0');
+  domain.setAttribute('y2', '0');
+  group.appendChild(domain);
+  var tickCount = viewportSize.width < 720 ? 4 : 8;
+  axisTicks(viewport, tickCount).forEach(function(tick) {
+    var x = xAtTime(viewport, tick, layout.xRange);
+    if (x < layout.xRange[0] - 0.5 || x > layout.xRange[1] + 0.5) {
+      return;
+    }
+    var tickGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    tickGroup.setAttribute('class', 'tick');
+    tickGroup.setAttribute('transform', 'translate(' + x + ',0)');
+    var mark = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    mark.setAttribute('y2', '6');
+    var label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    label.setAttribute('y', '20');
+    label.setAttribute('text-anchor', 'middle');
+    label.textContent = formatTick(tick, viewport.end - viewport.start);
+    tickGroup.appendChild(mark);
+    tickGroup.appendChild(label);
+    group.appendChild(tickGroup);
+  });
+  axis.appendChild(group);
+}
+
+function applyLayout() {
+  var layout = currentLayout();
+  childNodes().forEach(function(node) {
+    var point = layout.points[node.data('nodeId')];
+    if (!point) {
+      return;
+    }
+    node.position({
+      x: point.x,
+      y: point.y
+    });
+  });
+  cy.zoom(1);
+  cy.pan({
+    x: 0,
+    y: 0
+  });
+  drawAxis(layout);
+  placeHandles();
+}
+
 function onWindowMouseMove(event) {
   moveGhost(event.clientX, event.clientY);
+  if (!panSession || spawnSession) {
+    return;
+  }
+  var layout = currentLayout();
+  var plotWidth = layout.xRange[1] - layout.xRange[0];
+  var span = viewport.end - viewport.start;
+  var dx = event.clientX - panSession.clientX;
+  var deltaTime = 0;
+  if (plotWidth > 0) {
+    deltaTime = -(dx / plotWidth) * span;
+  }
+  viewport = panViewport(viewport, deltaTime, maxTime);
+  panSession.clientX = event.clientX;
+  applyLayout();
 }
 
 function onWindowMouseUp(event) {
+  panSession = null;
+  app.classList.remove('is-panning');
   if (!spawnSession) {
     return;
   }
@@ -261,21 +374,48 @@ function onWindowMouseUp(event) {
   }
 }
 
+function onAppMouseDown(event) {
+  if (event.button !== 0 || spawnSession) {
+    return;
+  }
+  if (event.target && event.target.closest && event.target.closest('.spawn-handle')) {
+    return;
+  }
+  panSession = {
+    clientX: event.clientX
+  };
+  app.classList.add('is-panning');
+}
+
+function onAppWheel(event) {
+  event.preventDefault();
+  var layout = currentLayout();
+  var rect = app.getBoundingClientRect();
+  var x = event.clientX - rect.left;
+  var pointerTime = timeAtX(viewport, x, layout.xRange);
+  var factor = Math.pow(2, -event.deltaY / 400);
+  viewport = zoomViewport(viewport, pointerTime, factor, maxTime);
+  applyLayout();
+}
+
 createHandles();
+applyLayout();
 
 cy.on('mouseover', 'node', showTooltip);
 cy.on('mousemove', 'node', showTooltip);
 cy.on('mouseout', 'node', hideTooltip);
-cy.on('pan zoom resize', placeHandles);
 cy.on('position', 'node', placeHandles);
 
+app.addEventListener('mousedown', onAppMouseDown);
+app.addEventListener('wheel', onAppWheel, {
+  passive: false
+});
 window.addEventListener('mousemove', onWindowMouseMove);
 window.addEventListener('mouseup', onWindowMouseUp);
 
 window.addEventListener('resize', function() {
   cy.resize();
-  cy.fit();
-  placeHandles();
+  applyLayout();
 });
 
 window.graphData = graphData;

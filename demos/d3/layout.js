@@ -1,3 +1,5 @@
+var DAY_IN_YEARS = 1 / 365.25;
+
 export function layoutTimelines(dataset, size) {
   var width = size.width;
   var height = size.height;
@@ -17,9 +19,9 @@ export function layoutTimelines(dataset, size) {
     });
   });
 
-  var minTimestamp = Math.min.apply(null, timestamps);
+  var minTimestamp = 0;
   var maxTimestamp = Math.max.apply(null, timestamps);
-  if (minTimestamp === maxTimestamp) {
+  if (maxTimestamp <= minTimestamp) {
     maxTimestamp = minTimestamp + 1;
   }
 
@@ -110,5 +112,24 @@ export function layoutTimelines(dataset, size) {
     xRange: xRange,
     axisY: height - margin.bottom,
     margin: margin
+  };
+}
+
+export function maxTimeScale(layout) {
+  var span = layout.xDomain[1] - layout.xDomain[0];
+  return span / DAY_IN_YEARS;
+}
+
+export function clampTimeTransform(transform, layout) {
+  var originX = layout.xRange[0];
+  var maxX = originX * (1 - transform.k);
+  var x = transform.x;
+  if (x > maxX) {
+    x = maxX;
+  }
+  return {
+    k: transform.k,
+    x: x,
+    y: transform.y
   };
 }

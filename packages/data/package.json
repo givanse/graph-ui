@@ -8,6 +8,9 @@
     ".": "./index.js",
     "./timelines.json": "../../data/timelines.json"
   },
+  "dependencies": {
+    "@graph-ui/dev-cheats": "*"
+  },
   "scripts": {
     "test": "node --test"
   }

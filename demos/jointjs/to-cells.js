@@ -1,59 +1,11 @@
-var PADDING = 20;
-var ROW_GAP = 88;
-var LABEL_GAP = 24;
-var COL_EXTRA = 48;
-var NODE_HEIGHT = 36;
-var CHAR_WIDTH = 8;
-var TEXT_PAD = 24;
+import { layoutTimelines, sizeForLabel } from './layout.js';
+import { fitViewport } from './time-viewport.js';
+
 var VERTEX_COLOR = '#6b7280';
-
-function compareDecimalStrings(left, right) {
-  var leftParts = String(left).split('.');
-  var rightParts = String(right).split('.');
-  var leftInt = leftParts[0];
-  var rightInt = rightParts[0];
-  if (leftInt.length !== rightInt.length) {
-    return leftInt.length - rightInt.length;
-  }
-  if (leftInt !== rightInt) {
-    return leftInt < rightInt ? -1 : 1;
-  }
-  var leftFrac = leftParts[1] || '';
-  var rightFrac = rightParts[1] || '';
-  var width = Math.max(leftFrac.length, rightFrac.length);
-  leftFrac = leftFrac.padEnd(width, '0');
-  rightFrac = rightFrac.padEnd(width, '0');
-  if (leftFrac === rightFrac) {
-    return 0;
-  }
-  return leftFrac < rightFrac ? -1 : 1;
-}
-
-function timestampRanks(dataset) {
-  var timestamps = [];
-  var seen = {};
-  dataset.timelines.forEach(function(timeline) {
-    timeline.nodes.forEach(function(node) {
-      if (!seen[node.timestamp]) {
-        seen[node.timestamp] = true;
-        timestamps.push(node.timestamp);
-      }
-    });
-  });
-  timestamps.sort(compareDecimalStrings);
-  var ranks = {};
-  timestamps.forEach(function(timestamp, index) {
-    ranks[timestamp] = index;
-  });
-  return ranks;
-}
-
-function sizeForLabel(text) {
-  return {
-    width: Math.max(64, String(text).length * CHAR_WIDTH + TEXT_PAD),
-    height: NODE_HEIGHT
-  };
-}
+var DEFAULT_SIZE = {
+  width: 1280,
+  height: 756
+};
 
 function contrastingText(hex) {
   var value = String(hex).replace('#', '');
@@ -67,74 +19,32 @@ function contrastingText(hex) {
   return '#ffffff';
 }
 
-function layoutMetrics(dataset) {
-  var maxLabelWidth = 0;
-  var maxNodeWidth = 0;
-  dataset.timelines.forEach(function(timeline) {
-    var labelSize = sizeForLabel(timeline.label);
-    if (labelSize.width > maxLabelWidth) {
-      maxLabelWidth = labelSize.width;
-    }
-    timeline.nodes.forEach(function(node) {
-      var nodeSize = sizeForLabel(node.label);
-      if (nodeSize.width > maxNodeWidth) {
-        maxNodeWidth = nodeSize.width;
-      }
-    });
-  });
-  return {
-    maxLabelWidth: maxLabelWidth,
-    colGap: maxNodeWidth + COL_EXTRA,
-    nodeOriginX: PADDING + maxLabelWidth + LABEL_GAP
-  };
+function defaultLayout(dataset) {
+  return layoutTimelines(dataset, DEFAULT_SIZE, fitViewport(dataset));
 }
 
-export function toJointCells(dataset) {
-  var ranks = timestampRanks(dataset);
-  var metrics = layoutMetrics(dataset);
+export function toJointCells(dataset, layout) {
+  var resolved = layout;
+  if (!resolved) {
+    resolved = defaultLayout(dataset);
+  }
   var cells = [];
+  var nodesById = {};
+  resolved.nodes.forEach(function(node) {
+    nodesById[node.id] = node;
+  });
 
-  dataset.timelines.forEach(function(timeline, timelineIndex) {
+  dataset.timelines.forEach(function(timeline) {
     var color = timeline.style.color;
-    var y = PADDING + timelineIndex * ROW_GAP;
-    var labelSize = sizeForLabel(timeline.label);
-
-    cells.push({
-      type: 'standard.Rectangle',
-      id: 'label:' + timeline.id,
-      position: {
-        x: PADDING,
-        y: y
-      },
-      size: labelSize,
-      attrs: {
-        root: {
-          magnet: false
-        },
-        body: {
-          fill: 'transparent',
-          stroke: 'none',
-          strokeWidth: 0,
-          magnet: false
-        },
-        label: {
-          text: timeline.label,
-          fill: '#1f2933',
-          textAnchor: 'start',
-          x: 0
-        }
-      },
-      timelineId: timeline.id
-    });
-
     timeline.nodes.forEach(function(node, nodeIndex) {
+      var placed = nodesById[node.id];
       var nodeSize = sizeForLabel(node.label);
       cells.push({
         type: 'standard.Rectangle',
         id: 'node:' + node.id,
         position: {
-          x: metrics.nodeOriginX + ranks[node.timestamp] * metrics.colGap,
-          y: y
+          x: placed.x,
+          y: placed.y
         },
         size: nodeSize,
         markup: [
@@ -227,6 +137,40 @@ export function toJointCells(dataset) {
         }
       },
       vertexId: vertex.id
+    });
+  });
+
+  resolved.labels.forEach(function(label) {
+    cells.push({
+      type: 'standard.Rectangle',
+      id: 'label:' + label.id,
+      position: {
+        x: label.x,
+        y: label.y
+      },
+      size: {
+        width: label.width,
+        height: label.height
+      },
+      attrs: {
+        root: {
+          magnet: false
+        },
+        body: {
+          fill: '#f4f5f7',
+          stroke: 'none',
+          strokeWidth: 0,
+          magnet: false
+        },
+        label: {
+          text: label.text,
+          fill: '#1f2933',
+          textAnchor: 'start',
+          x: 0
+        }
+      },
+      timelineId: label.id,
+      z: 10
     });
   });
 
