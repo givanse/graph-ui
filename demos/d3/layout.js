@@ -1,4 +1,5 @@
 var DAY_IN_YEARS = 1 / 365.25;
+var YEAR_AFTER_LAST_NODE = 1;
 
 export function layoutTimelines(dataset, size) {
   var width = size.width;
@@ -111,7 +112,8 @@ export function layoutTimelines(dataset, size) {
     xDomain: [minTimestamp, maxTimestamp],
     xRange: xRange,
     axisY: height - margin.bottom,
-    margin: margin
+    margin: margin,
+    maxTime: maxTimestamp + YEAR_AFTER_LAST_NODE
   };
 }
 
@@ -123,7 +125,17 @@ export function maxTimeScale(layout) {
 export function clampTimeTransform(transform, layout) {
   var originX = layout.xRange[0];
   var maxX = originX * (1 - transform.k);
+  var spanT = layout.xDomain[1] - layout.xDomain[0];
+  var spanX = layout.xRange[1] - layout.xRange[0];
+  var maxTimeX = layout.xRange[0] + ((layout.maxTime - layout.xDomain[0]) / spanT) * spanX;
+  var minX = layout.xRange[1] - transform.k * maxTimeX;
   var x = transform.x;
+  if (x > maxX) {
+    x = maxX;
+  }
+  if (x < minX) {
+    x = minX;
+  }
   if (x > maxX) {
     x = maxX;
   }

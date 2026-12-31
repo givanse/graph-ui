@@ -4,7 +4,7 @@ import { toCytoscapeElements, toVertexElement } from './to-elements.js';
 import { addVertex, cloneGraphData } from './vertices.js';
 import { layoutTimelines } from './layout.js';
 import {
-  dataMaxTime,
+  viewportMaxTime,
   fullViewport,
   zoomViewport,
   panViewport,
@@ -18,7 +18,7 @@ import './style.css';
 var graphData = cloneGraphData(timelines);
 var spawnSession = null;
 var panSession = null;
-var maxTime = dataMaxTime(graphData);
+var maxTime = viewportMaxTime(graphData);
 var viewport = fullViewport(maxTime);
 var app = document.getElementById('app');
 
@@ -404,7 +404,6 @@ applyLayout();
 cy.on('mouseover', 'node', showTooltip);
 cy.on('mousemove', 'node', showTooltip);
 cy.on('mouseout', 'node', hideTooltip);
-cy.on('position', 'node', placeHandles);
 
 app.addEventListener('mousedown', onAppMouseDown);
 app.addEventListener('wheel', onAppWheel, {

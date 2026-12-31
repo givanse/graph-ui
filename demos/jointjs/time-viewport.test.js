@@ -19,10 +19,56 @@ import {
 describe('time viewport', function() {
   var fitted = fitViewport(timelines);
 
+  function lastTimeOfLongestTimeline(dataset) {
+    var longestSpan = -Infinity;
+    var lastTime = MIN_TIME;
+    dataset.timelines.forEach(function(timeline) {
+      if (!timeline.nodes.length) {
+        return;
+      }
+      var min = Infinity;
+      var max = -Infinity;
+      timeline.nodes.forEach(function(node) {
+        var value = Number(node.timestamp);
+        if (value < min) {
+          min = value;
+        }
+        if (value > max) {
+          max = value;
+        }
+      });
+      var span = max - min;
+      if (span > longestSpan) {
+        longestSpan = span;
+        lastTime = max;
+      }
+    });
+    return lastTime;
+  }
+
   it('fits from time 0 to the latest timestamp', function() {
     assert.equal(fitted.t0, MIN_TIME);
     assert.ok(fitted.t1 > fitted.t0);
     assert.equal(fitted.t0, 0);
+  });
+
+  it('does not expand more than one year after the last node of the longest timeline', function() {
+    var lastTime = lastTimeOfLongestTimeline(timelines);
+    var cap = lastTime + 1;
+    assert.ok(fitted.t1 <= cap);
+    assert.ok(fitted.t1 >= lastTime);
+    var zoomedOut = zoomViewport(fitted, fitted, 0.1, 0);
+    assert.ok(zoomedOut.t1 <= cap);
+    var pannedFitted = panViewport(fitted, fitted, 1e6);
+    assert.ok(pannedFitted.t1 <= cap);
+    var zoomedIn = zoomViewport(fitted, fitted, 1e6, fitted.t1);
+    var pannedZoomed = panViewport(zoomedIn, fitted, 10);
+    assert.ok(pannedZoomed.t1 <= cap);
+    var clamped = clampViewport({
+      t0: lastTime,
+      t1: lastTime + 100
+    }, fitted);
+    assert.ok(clamped.t1 <= cap);
   });
 
   it('never lets pan, zoom, or clamp move the window into negative time', function() {
@@ -45,6 +91,17 @@ describe('time viewport', function() {
     assert.ok(viewportSpan(zoomedIn) < viewportSpan(fitted));
     var zoomedOut = zoomViewport(zoomedIn, fitted, 0.5, fitted.t1 / 2);
     assert.ok(viewportSpan(zoomedOut) > viewportSpan(zoomedIn));
+  });
+
+  it('keeps the pointer time at the same x when the window shrinks or stretches', function() {
+    var plotLeft = 100;
+    var plotWidth = 400;
+    var pointerX = plotLeft + plotWidth * 0.37;
+    var anchor = timeAtX(fitted, pointerX, plotLeft, plotWidth);
+    var stretched = zoomViewport(fitted, fitted, 2, anchor);
+    var shrunk = zoomViewport(stretched, fitted, 0.5, anchor);
+    assert.equal(xAtTime(stretched, anchor, plotLeft, plotWidth), pointerX);
+    assert.ok(Math.abs(xAtTime(shrunk, anchor, plotLeft, plotWidth) - pointerX) < 1e-6);
   });
 
   it('does not zoom out past the fitted window', function() {

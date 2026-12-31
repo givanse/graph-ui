@@ -9,6 +9,7 @@ var MIN_SCALE = 1;
 var DAY_IN_YEARS = 1 / 365.25;
 var MIN_PLOT_WIDTH = 1;
 var MIN_FULL_END = 1;
+var YEAR_AFTER_LAST_NODE = 1;
 
 function timestampValue(timestamp) {
   return Number(timestamp);
@@ -30,10 +31,58 @@ function maxTimestamp(dataset) {
   return max;
 }
 
+function timelineBounds(timeline) {
+  var min = Infinity;
+  var max = -Infinity;
+  timeline.nodes.forEach(function(node) {
+    var value = timestampValue(node.timestamp);
+    if (value < min) {
+      min = value;
+    }
+    if (value > max) {
+      max = value;
+    }
+  });
+  return {
+    min: min,
+    max: max
+  };
+}
+
+function longestTimeline(dataset) {
+  var longest = null;
+  var longestSpan = -1;
+  dataset.timelines.forEach(function(timeline) {
+    if (!timeline.nodes.length) {
+      return;
+    }
+    var bounds = timelineBounds(timeline);
+    var span = bounds.max - bounds.min;
+    if (span > longestSpan) {
+      longest = timeline;
+      longestSpan = span;
+    }
+  });
+  return longest;
+}
+
+function fullEnd(dataset) {
+  var dataMax = maxTimestamp(dataset);
+  var longest = longestTimeline(dataset);
+  if (!longest) {
+    return dataMax;
+  }
+  var cap = timelineBounds(longest).max + YEAR_AFTER_LAST_NODE;
+  if (dataMax > cap) {
+    return cap;
+  }
+  return dataMax;
+}
+
 function fullViewport(dataset) {
   return {
     start: TIME_ORIGIN,
-    end: maxTimestamp(dataset)
+    end: fullEnd(dataset)
   };
 }
 

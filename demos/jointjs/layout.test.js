@@ -45,6 +45,29 @@ describe('layoutTimelines', function() {
     assert.equal(zoomedLayout.nodes[0].height, layout.nodes[0].height);
   });
 
+  it('keeps a node still when the window zooms around that node timestamp', function() {
+    var node2 = layout.nodes.find(function(node) {
+      return node.id === '2';
+    });
+    var stretched = zoomViewport(fitted, fitted, 2, Number(node2.timestamp));
+    var stretchedLayout = layoutTimelines(timelines, size, stretched);
+    var stretchedNode = stretchedLayout.nodes.find(function(node) {
+      return node.id === '2';
+    });
+    var shrunk = zoomViewport(stretched, fitted, 0.5, Number(node2.timestamp));
+    var shrunkLayout = layoutTimelines(timelines, size, shrunk);
+    var shrunkNode = shrunkLayout.nodes.find(function(node) {
+      return node.id === '2';
+    });
+    assert.equal(stretchedNode.centerX, node2.centerX);
+    assert.ok(Math.abs(shrunkNode.centerX - node2.centerX) < 1e-6);
+    assert.ok(stretchedLayout.nodes.find(function(node) {
+      return node.id === '3';
+    }).centerX > layout.nodes.find(function(node) {
+      return node.id === '3';
+    }).centerX);
+  });
+
   it('keeps timeline labels in the left gutter', function() {
     layout.labels.forEach(function(label) {
       layout.nodes.forEach(function(node) {

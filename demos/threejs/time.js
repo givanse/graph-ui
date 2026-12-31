@@ -1,5 +1,6 @@
 export var TIME_ORIGIN = 0;
 export var DAY_SPAN = 1 / 365.25;
+export var YEAR_SPAN = 1;
 
 function minTimeSpan(fullSpan) {
   if (fullSpan < DAY_SPAN) {
@@ -8,17 +9,27 @@ function minTimeSpan(fullSpan) {
   return DAY_SPAN;
 }
 
-export function dataTimeEnd(dataset) {
+function lastNodeTimeOfLongestTimeline(dataset) {
   var max = TIME_ORIGIN;
 
   dataset.timelines.forEach(function(timeline) {
+    var timelineMax = TIME_ORIGIN;
     timeline.nodes.forEach(function(node) {
       var value = Number(node.timestamp);
-      if (value > max) {
-        max = value;
+      if (value > timelineMax) {
+        timelineMax = value;
       }
     });
+    if (timelineMax > max) {
+      max = timelineMax;
+    }
   });
+
+  return max;
+}
+
+export function dataTimeEnd(dataset) {
+  var max = lastNodeTimeOfLongestTimeline(dataset);
 
   if (max <= TIME_ORIGIN) {
     return TIME_ORIGIN + 1;
@@ -27,9 +38,10 @@ export function dataTimeEnd(dataset) {
 }
 
 export function fullTimeWindow(dataset) {
+  var lastNode = lastNodeTimeOfLongestTimeline(dataset);
   return {
     start: TIME_ORIGIN,
-    end: dataTimeEnd(dataset)
+    end: Math.min(dataTimeEnd(dataset), lastNode + YEAR_SPAN)
   };
 }
 

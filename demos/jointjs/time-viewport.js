@@ -1,19 +1,59 @@
 export var MIN_TIME = 0;
 export var DAY_IN_YEARS = 1 / 365.2425;
+var YEAR = 1;
+
+function timelineBounds(timeline) {
+  var min = Infinity;
+  var max = -Infinity;
+  timeline.nodes.forEach(function(node) {
+    var value = Number(node.timestamp);
+    if (value < min) {
+      min = value;
+    }
+    if (value > max) {
+      max = value;
+    }
+  });
+  if (!Number.isFinite(min) || !Number.isFinite(max)) {
+    return null;
+  }
+  return {
+    min: min,
+    max: max,
+    span: max - min
+  };
+}
+
+function longestTimelineLastTime(dataset) {
+  var longestSpan = -Infinity;
+  var lastTime = null;
+  dataset.timelines.forEach(function(timeline) {
+    var bounds = timelineBounds(timeline);
+    if (!bounds) {
+      return;
+    }
+    if (bounds.span > longestSpan) {
+      longestSpan = bounds.span;
+      lastTime = bounds.max;
+    }
+  });
+  return lastTime;
+}
 
 export function timestampExtent(dataset) {
   var min = Infinity;
   var max = -Infinity;
   dataset.timelines.forEach(function(timeline) {
-    timeline.nodes.forEach(function(node) {
-      var value = Number(node.timestamp);
-      if (value < min) {
-        min = value;
-      }
-      if (value > max) {
-        max = value;
-      }
-    });
+    var bounds = timelineBounds(timeline);
+    if (!bounds) {
+      return;
+    }
+    if (bounds.min < min) {
+      min = bounds.min;
+    }
+    if (bounds.max > max) {
+      max = bounds.max;
+    }
   });
   if (!Number.isFinite(min) || !Number.isFinite(max)) {
     return {
@@ -31,8 +71,11 @@ export function timestampExtent(dataset) {
 }
 
 export function fitViewport(dataset) {
-  var extent = timestampExtent(dataset);
-  var t1 = extent.max;
+  var lastTime = longestTimelineLastTime(dataset);
+  var t1 = MIN_TIME + 1;
+  if (lastTime !== null) {
+    t1 = lastTime + YEAR;
+  }
   if (t1 <= MIN_TIME) {
     t1 = MIN_TIME + 1;
   }
@@ -64,6 +107,12 @@ export function clampViewport(viewport, fitted) {
     span = maxSpan;
   }
   var t0 = viewport.t0;
+  if (t0 < MIN_TIME) {
+    t0 = MIN_TIME;
+  }
+  if (t0 + span > fitted.t1) {
+    t0 = fitted.t1 - span;
+  }
   if (t0 < MIN_TIME) {
     t0 = MIN_TIME;
   }

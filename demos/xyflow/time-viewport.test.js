@@ -17,11 +17,76 @@ import {
   spanOf
 } from './time-viewport.js';
 
+function longestTimelineLastTimestamp(dataset) {
+  var longest = null;
+  var longestSpan = -1;
+  dataset.timelines.forEach(function(timeline) {
+    if (!timeline.nodes.length) {
+      return;
+    }
+    var min = Infinity;
+    var max = -Infinity;
+    timeline.nodes.forEach(function(node) {
+      var value = Number(node.timestamp);
+      if (value < min) {
+        min = value;
+      }
+      if (value > max) {
+        max = value;
+      }
+    });
+    var span = max - min;
+    if (span > longestSpan) {
+      longest = timeline;
+      longestSpan = span;
+    }
+  });
+  var last = TIME_ORIGIN;
+  longest.nodes.forEach(function(node) {
+    var value = Number(node.timestamp);
+    if (value > last) {
+      last = value;
+    }
+  });
+  return last;
+}
+
 describe('fullViewport', function() {
   it('starts at 0 and ends at the latest dataset timestamp', function() {
     var viewport = fullViewport(timelines);
     assert.equal(viewport.start, TIME_ORIGIN);
     assert.equal(viewport.end, 13787000000);
+  });
+
+  it('does not end more than one year after the last node of the longest timeline', function() {
+    var viewport = fullViewport(timelines);
+    var last = longestTimelineLastTimestamp(timelines);
+    assert.ok(viewport.end <= last + 1);
+    assert.ok(viewport.end >= last);
+  });
+
+  it('caps a later node on a shorter timeline at one year after the longest timeline', function() {
+    var dataset = {
+      timelines: [
+        {
+          id: 'long',
+          nodes: [
+            { timestamp: '0' },
+            { timestamp: '100' }
+          ]
+        },
+        {
+          id: 'short',
+          nodes: [
+            { timestamp: '200' }
+          ]
+        }
+      ]
+    };
+    var viewport = fullViewport(dataset);
+    assert.equal(viewport.start, TIME_ORIGIN);
+    assert.equal(viewport.end, 101);
+    assert.ok(viewport.end <= 100 + 1);
   });
 });
 
@@ -62,11 +127,28 @@ describe('scaleViewport', function() {
     assert.ok(after.start >= 0);
   });
 
+  it('keeps the pointer time at the same x when the window shrinks or stretches', function() {
+    var before = fullViewport(timelines);
+    var pointerX = metrics.left + metrics.width * 0.37;
+    var anchor = timeAtX(before, metrics, pointerX);
+    var stretched = scaleViewport(before, full, anchor, 2);
+    var shrunk = scaleViewport(stretched, full, anchor, 0.5);
+    assert.equal(xAtTime(stretched, metrics, anchor), pointerX);
+    assert.ok(Math.abs(xAtTime(shrunk, metrics, anchor) - pointerX) < 1e-6);
+  });
+
   it('does not zoom out past the full range or into negative time', function() {
     var zoomed = scaleViewport(full, full, full.end / 2, 4);
     var shortened = scaleViewport(zoomed, full, 0, 0.01);
     assert.equal(shortened.start, 0);
     assert.equal(shortened.end, full.end);
+  });
+
+  it('does not zoom out more than one year after the last node of the longest timeline', function() {
+    var last = longestTimelineLastTimestamp(timelines);
+    var zoomed = scaleViewport(full, full, full.end / 2, 4);
+    var shortened = scaleViewport(zoomed, full, last, 0.01);
+    assert.ok(shortened.end <= last + 1);
   });
 
   it('cannot produce a window that starts before 0 when scaling at the origin', function() {
@@ -112,6 +194,13 @@ describe('panViewport', function() {
     var panned = panViewport(zoomed, full, zoomed.start + 1000);
     assert.equal(panned.start, 0);
     assert.ok(panned.end > 0);
+  });
+
+  it('refuses to pan more than one year after the last node of the longest timeline', function() {
+    var last = longestTimelineLastTimestamp(timelines);
+    var zoomed = scaleViewport(full, full, last, 4);
+    var panned = panViewport(zoomed, full, -1000);
+    assert.ok(panned.end <= last + 1);
   });
 });
 

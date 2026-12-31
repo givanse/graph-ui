@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   TIME_ORIGIN,
   dataMaxTime,
+  viewportMaxTime,
   fullViewport,
   clampViewport,
   zoomViewport,
@@ -14,13 +15,40 @@ import { timelines } from '@graph-ui/data';
 
 var ONE_DAY_YEARS = 1 / 365.2425;
 
+function lastNodeOfLongestTimeline(dataset) {
+  var longestEnd = TIME_ORIGIN;
+  dataset.timelines.forEach(function(timeline) {
+    var timelineEnd = TIME_ORIGIN;
+    timeline.nodes.forEach(function(node) {
+      var value = Number(node.timestamp);
+      if (value > timelineEnd) {
+        timelineEnd = value;
+      }
+    });
+    if (timelineEnd > longestEnd) {
+      longestEnd = timelineEnd;
+    }
+  });
+  return longestEnd;
+}
+
+describe('viewportMaxTime', function() {
+  it('is one year after the last node of the longest timeline', function() {
+    var lastNode = lastNodeOfLongestTimeline(timelines);
+    assert.equal(dataMaxTime(timelines), lastNode);
+    assert.equal(viewportMaxTime(timelines), lastNode + 1);
+  });
+});
+
 describe('fullViewport', function() {
-  it('starts at 0 and ends at the latest timestamp', function() {
-    var maxTime = dataMaxTime(timelines);
+  it('starts at 0 and ends one year after the last node of the longest timeline', function() {
+    var lastNode = lastNodeOfLongestTimeline(timelines);
+    var maxTime = viewportMaxTime(timelines);
     var viewport = fullViewport(maxTime);
     assert.equal(viewport.start, TIME_ORIGIN);
-    assert.equal(viewport.end, maxTime);
-    assert.ok(maxTime > 0);
+    assert.equal(viewport.end, lastNode + 1);
+    assert.ok(viewport.end - lastNode <= 1);
+    assert.ok(maxTime > lastNode);
   });
 });
 
@@ -72,6 +100,17 @@ describe('zoomViewport', function() {
     assert.equal(zoomed.end, maxTime);
   });
 
+  it('does not expand more than one year after the last node of the longest timeline', function() {
+    var lastNode = lastNodeOfLongestTimeline(timelines);
+    var maxTime = viewportMaxTime(timelines);
+    var zoomedIn = zoomViewport(fullViewport(maxTime), lastNode, 8, maxTime);
+    var panned = panViewport(zoomedIn, 50, maxTime);
+    var expanded = zoomViewport(panned, lastNode, 0.01, maxTime);
+    assert.ok(expanded.end <= lastNode + 1);
+    assert.equal(expanded.end, maxTime);
+    assert.equal(expanded.start, TIME_ORIGIN);
+  });
+
   it('keeps the pointer time stable while zooming in from the origin', function() {
     var maxTime = 100;
     var zoomed = zoomViewport(fullViewport(maxTime), 0, 2, maxTime);
@@ -114,11 +153,21 @@ describe('panViewport', function() {
     assert.ok(panned.end > 0);
   });
 
-  it('allows panning later in time even at the full span', function() {
+  it('does not pan the full span past the domain end', function() {
     var maxTime = 100;
     var panned = panViewport(fullViewport(maxTime), 25, maxTime);
-    assert.equal(panned.start, 25);
-    assert.equal(panned.end, 125);
+    assert.equal(panned.start, 0);
+    assert.equal(panned.end, maxTime);
+  });
+
+  it('does not pan more than one year after the last node of the longest timeline', function() {
+    var lastNode = lastNodeOfLongestTimeline(timelines);
+    var maxTime = viewportMaxTime(timelines);
+    var zoomed = zoomViewport(fullViewport(maxTime), lastNode, 16, maxTime);
+    var panned = panViewport(zoomed, 1000, maxTime);
+    assert.equal(panned.end, lastNode + 1);
+    assert.ok(panned.end - lastNode <= 1);
+    assert.ok(panned.start >= TIME_ORIGIN);
   });
 });
 

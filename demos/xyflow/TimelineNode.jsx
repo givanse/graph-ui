@@ -45,7 +45,6 @@ function TimelineNode(props) {
         onPointerDown={onSpawnPointerDownEvent}
       />
       <div className="timeline-node-label">{data.label}</div>
-      <div className="timeline-node-content">{data.content}</div>
       <Handle type="source" position={Position.Right} />
     </div>
   );

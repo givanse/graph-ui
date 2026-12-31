@@ -262,6 +262,24 @@ function projectXToScreen(worldX, worldY) {
   };
 }
 
+function pointerScreenX(event) {
+  var rect = renderer.domElement.getBoundingClientRect();
+  if (rect.width === 0) {
+    return 0;
+  }
+  return ((event.clientX - rect.left) / rect.width) * app.clientWidth;
+}
+
+function unitFromPointer(event) {
+  var startX = projectXToScreen(0, 0).x;
+  var endX = projectXToScreen(WIDTH, 0).x;
+  var spanX = endX - startX;
+  if (spanX === 0) {
+    return 0.5;
+  }
+  return (pointerScreenX(event) - startX) / spanX;
+}
+
 function renderAxis() {
   var ticks = timeTicks(timeWindow, app.clientWidth < 720 ? 4 : 8);
   var axisY = layoutBounds(layout).minY;
@@ -461,11 +479,7 @@ function applyTimeWindow(nextWindow) {
 
 function onWheel(event) {
   event.preventDefault();
-  var point = pointerOnLinkPlane(event);
-  var unit = 0.5;
-  if (point) {
-    unit = point.x / WIDTH;
-  }
+  var unit = unitFromPointer(event);
   var span = timeWindow.end - timeWindow.start;
   var nextSpan = span * Math.exp(event.deltaY * 0.002);
   applyTimeWindow(zoomTimeWindow(timeWindow, fullWindow, timeFromUnit(timeWindow, unit), nextSpan));

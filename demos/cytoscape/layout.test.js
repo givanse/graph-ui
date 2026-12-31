@@ -2,14 +2,14 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { timelines } from '@graph-ui/data';
 import { layoutTimelines } from './layout.js';
-import { dataMaxTime, fullViewport, zoomViewport } from './time-viewport.js';
+import { dataMaxTime, viewportMaxTime, fullViewport, zoomViewport } from './time-viewport.js';
 
 describe('layoutTimelines', function() {
   var size = {
     width: 1280,
     height: 800
   };
-  var maxTime = dataMaxTime(timelines);
+  var maxTime = viewportMaxTime(timelines);
   var layout = layoutTimelines(timelines, size, fullViewport(maxTime));
 
   it('places timestamp 0 at the left of the plot and later times to the right', function() {
@@ -49,11 +49,13 @@ describe('layoutTimelines', function() {
       ],
       vertices: []
     };
-    var laterMax = dataMaxTime(laterOnly);
+    var laterMax = viewportMaxTime(laterOnly);
     var laterLayout = layoutTimelines(laterOnly, size, fullViewport(laterMax));
-    assert.equal(laterMax, 10);
+    assert.equal(dataMaxTime(laterOnly), 10);
+    assert.equal(laterMax, 11);
     assert.ok(laterLayout.points.a.x > laterLayout.xRange[0]);
-    assert.equal(laterLayout.points.b.x, laterLayout.xRange[1]);
+    assert.ok(laterLayout.points.b.x < laterLayout.xRange[1]);
+    assert.ok(laterLayout.points.b.x > laterLayout.points.a.x);
   });
 
   it('keeps timeline rows at a fixed y when the time window changes', function() {

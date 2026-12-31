@@ -102,12 +102,6 @@ body,
   color: #1f2933;
 }
 
-.timeline-node-content {
-  margin-top: 2px;
-  font-size: 11px;
-  color: #4b5563;
-}
-
 .timeline-node-tooltip {
   max-width: 240px;
   padding: 8px 10px;

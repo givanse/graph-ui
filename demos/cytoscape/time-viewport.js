@@ -1,6 +1,7 @@
 export var TIME_ORIGIN = 0;
 export var DAYS_PER_YEAR = 365.2425;
 export var MIN_SPAN = 1 / DAYS_PER_YEAR;
+export var MAX_YEARS_AFTER_LAST_NODE = 1;
 
 export function dataMaxTime(dataset) {
   var maxTime = TIME_ORIGIN;
@@ -16,6 +17,10 @@ export function dataMaxTime(dataset) {
     return 1;
   }
   return maxTime;
+}
+
+export function viewportMaxTime(dataset) {
+  return dataMaxTime(dataset) + MAX_YEARS_AFTER_LAST_NODE;
 }
 
 export function fullViewport(maxTime) {
@@ -46,6 +51,12 @@ export function clampViewport(viewport, maxTime) {
     span = minSpan;
   }
   var start = viewport.start;
+  if (start < TIME_ORIGIN) {
+    start = TIME_ORIGIN;
+  }
+  if (start + span > maxTime) {
+    start = maxTime - span;
+  }
   if (start < TIME_ORIGIN) {
     start = TIME_ORIGIN;
   }

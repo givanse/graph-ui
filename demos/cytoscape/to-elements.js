@@ -1,5 +1,5 @@
 import { layoutTimelines } from './layout.js';
-import { dataMaxTime, fullViewport } from './time-viewport.js';
+import { viewportMaxTime, fullViewport } from './time-viewport.js';
 
 var DEFAULT_SIZE = {
   width: 1280,
@@ -21,7 +21,7 @@ export function toVertexElement(vertex) {
 export function toCytoscapeElements(dataset, layout) {
   var resolved = layout;
   if (!resolved) {
-    resolved = layoutTimelines(dataset, DEFAULT_SIZE, fullViewport(dataMaxTime(dataset)));
+    resolved = layoutTimelines(dataset, DEFAULT_SIZE, fullViewport(viewportMaxTime(dataset)));
   }
   var elements = [];
 
