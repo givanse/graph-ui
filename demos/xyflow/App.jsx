@@ -134,7 +134,21 @@ export default function App() {
       viewport: viewport,
       size: size
     });
-    setNodes(flow.nodes);
+    setNodes(function(currentNodes) {
+      var previousById = {};
+      currentNodes.forEach(function(node) {
+        previousById[node.id] = node;
+      });
+      return flow.nodes.map(function(node) {
+        var previous = previousById[node.id];
+        if (!previous || !previous.measured) {
+          return node;
+        }
+        return Object.assign({}, node, {
+          measured: previous.measured
+        });
+      });
+    });
     setEdges(flow.edges);
   }, [dataset, viewport, size, setNodes, setEdges]);
 
