@@ -45,4 +45,5 @@ import { timelines } from '@graph-ui/data';
 npm install
 npm test
 npm run dev:d3
+npm run dev:all
 ```

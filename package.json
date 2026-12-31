@@ -14,7 +14,8 @@
     "dev:xyflow": "npm run dev --workspace=@graph-ui/xyflow",
     "dev:jointjs": "npm run dev --workspace=@graph-ui/jointjs",
     "dev:cytoscape": "npm run dev --workspace=@graph-ui/cytoscape",
-    "dev:threejs": "npm run dev --workspace=@graph-ui/threejs"
+    "dev:threejs": "npm run dev --workspace=@graph-ui/threejs",
+    "dev:all": "node scripts/start-demos.js"
   },
   "engines": {
     "node": ">=20"
